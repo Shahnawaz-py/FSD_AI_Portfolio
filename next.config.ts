@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  /* Disable Next.js dev indicator floating toolbar */
+  devIndicators: false,
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
