@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { PROJECTS_DATA, ProjectItem, ProjectCategory } from "@/data/portfolioData";
 import {
   ExternalLink,
@@ -17,8 +17,23 @@ import {
 import { GithubIcon } from "@/components/SocialIcons";
 
 export default function Projects() {
+  const [projectsList, setProjectsList] = useState<ProjectItem[]>(PROJECTS_DATA);
   const [activeFilter, setActiveFilter] = useState<ProjectCategory>("All");
   const [expandedCardIds, setExpandedCardIds] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    fetch("http://localhost:5000/api/projects")
+      .then((res) => {
+        if (res.ok) return res.json();
+        throw new Error("Offline");
+      })
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0) {
+          setProjectsList(data);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const toggleExpand = (id: string) => {
     setExpandedCardIds((prev) => ({
@@ -29,7 +44,7 @@ export default function Projects() {
 
   const categories: ProjectCategory[] = ["All", "Internship", "College", "Freelance", "Self Made"];
 
-  const filteredProjects = PROJECTS_DATA.filter((project) => {
+  const filteredProjects = projectsList.filter((project) => {
     if (activeFilter === "All") return true;
     return project.category === activeFilter;
   });
