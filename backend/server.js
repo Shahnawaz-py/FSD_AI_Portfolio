@@ -29,8 +29,8 @@ app.use(
   })
 );
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: "10mb" }));
+app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 
 // Health Check Endpoint
 app.get("/api/health", (req, res) => {
@@ -47,6 +47,8 @@ app.use("/api/projects", require("./routes/projectRoutes"));
 app.use("/api/experience", require("./routes/experienceRoutes"));
 app.use("/api/academics", require("./routes/academicRoutes"));
 app.use("/api/skills", require("./routes/skillRoutes"));
+app.use("/api/messages", require("./routes/messageRoutes"));
+app.use("/api/about", require("./routes/aboutRoutes"));
 
 // 404 Handler
 app.use((req, res) => {
@@ -66,3 +68,4 @@ const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`[Express] Server running on http://localhost:${PORT}`);
 });
+

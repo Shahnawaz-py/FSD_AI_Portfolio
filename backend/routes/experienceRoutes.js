@@ -7,7 +7,7 @@ const { protect } = require("../middleware/auth");
 // @desc    Get all experience entries (public)
 router.get("/", async (req, res) => {
   try {
-    const experiences = await Experience.find().sort({ orderIndex: 1, createdAt: 1 });
+    const experiences = await Experience.find().sort({ orderIndex: 1, createdAt: -1 });
     res.json(experiences);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -60,3 +60,4 @@ router.delete("/:id", protect, async (req, res) => {
 });
 
 module.exports = router;
+

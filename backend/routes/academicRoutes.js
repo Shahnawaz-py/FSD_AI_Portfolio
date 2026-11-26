@@ -7,7 +7,7 @@ const { protect } = require("../middleware/auth");
 // @desc    Get all academic entries (public)
 router.get("/", async (req, res) => {
   try {
-    const academics = await Academic.find().sort({ orderIndex: 1, createdAt: 1 });
+    const academics = await Academic.find().sort({ orderIndex: 1, createdAt: -1 });
     res.json(academics);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -60,3 +60,4 @@ router.delete("/:id", protect, async (req, res) => {
 });
 
 module.exports = router;
+

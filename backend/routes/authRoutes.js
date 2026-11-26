@@ -52,16 +52,4 @@ router.get("/verify", protect, (req, res) => {
   res.json({ valid: true, admin: req.admin.email });
 });
 
-// @route   POST /api/auth/seed
-// @desc    Seed database with all default portfolio data (protected)
-router.post("/seed", protect, async (req, res) => {
-  try {
-    const { seedData } = require("../scripts/seed");
-    const summary = await seedData();
-    res.json({ message: "Database seeded successfully with all current portfolio data", summary });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-});
-
 module.exports = router;
