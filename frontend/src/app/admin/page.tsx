@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import {
+  LayoutDashboard,
   FolderKanban,
   Briefcase,
   GraduationCap,
@@ -17,7 +18,17 @@ import {
   RefreshCw,
   X,
   Save,
+  ArrowRight,
+  Upload,
+  ChevronDown,
+  Search,
+  Eye,
+  Calendar,
+  BookOpen,
+  Mail,
+  User,
 } from "lucide-react";
+import { SkillIcon } from "@/components/Skills";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
@@ -29,7 +40,7 @@ export default function AdminPage() {
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
   // Active Tab
-  const [activeTab, setActiveTab] = useState<"projects" | "experience" | "academics" | "skills">("projects");
+  const [activeTab, setActiveTab] = useState<"dashboard" | "about" | "projects" | "experience" | "academics" | "skills" | "messages">("dashboard");
 
   // Server health
   const [apiOnline, setApiOnline] = useState<boolean | null>(null);
@@ -40,12 +51,36 @@ export default function AdminPage() {
   const [experiences, setExperiences] = useState<any[]>([]);
   const [academics, setAcademics] = useState<any[]>([]);
   const [skills, setSkills] = useState<any[]>([]);
+  const [messages, setMessages] = useState<any[]>([]);
+  const [aboutData, setAboutData] = useState<{
+    eyebrow: string;
+    headline: string;
+    paragraphsText: string;
+    summaryTitle: string;
+    summaryItems: { label: string; value: string }[];
+  }>({
+    eyebrow: "About Me",
+    headline: "More Than Just A Coder",
+    paragraphsText: "",
+    summaryTitle: "About Me Summary",
+    summaryItems: [],
+  });
+  const [isSavingAbout, setIsSavingAbout] = useState(false);
   const [loading, setLoading] = useState(false);
 
   // Modal State
   const [editingItem, setEditingItem] = useState<any | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalType, setModalType] = useState<"projects" | "experience" | "academics" | "skills">("projects");
+  const [uploadedFileName, setUploadedFileName] = useState("");
+  const [categoryOptions, setCategoryOptions] = useState<string[]>(["Internship", "College", "Freelance"]);
+  const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
+  const [categorySearch, setCategorySearch] = useState("");
+  const [previewProject, setPreviewProject] = useState<any | null>(null);
+  const [previewAcademic, setPreviewAcademic] = useState<any | null>(null);
+  const [previewSkill, setPreviewSkill] = useState<any | null>(null);
+  const [previewExperience, setPreviewExperience] = useState<any | null>(null);
+  const [previewMessage, setPreviewMessage] = useState<any | null>(null);
 
   // Check stored token on load
   useEffect(() => {
@@ -56,12 +91,12 @@ export default function AdminPage() {
     checkServerHealth();
   }, []);
 
-  // Fetch data when authenticated and tab changes
+  // Fetch all tabs on login so sidebar counts are accurate immediately
   useEffect(() => {
     if (token) {
-      fetchTabData(activeTab);
+      fetchAllTabs();
     }
-  }, [token, activeTab]);
+  }, [token]);
 
   const checkServerHealth = async () => {
     try {
@@ -73,6 +108,43 @@ export default function AdminPage() {
       }
     } catch {
       setApiOnline(false);
+    }
+  };
+
+  const fetchAllTabs = async () => {
+    setLoading(true);
+    try {
+      const [projRes, expRes, acadRes, skillRes, msgRes, aboutRes] = await Promise.all([
+        fetch(`${API_BASE}/projects`),
+        fetch(`${API_BASE}/experience`),
+        fetch(`${API_BASE}/academics`),
+        fetch(`${API_BASE}/skills`),
+        fetch(`${API_BASE}/messages`, {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        }),
+        fetch(`${API_BASE}/about`),
+      ]);
+      if (projRes.ok) setProjects(await projRes.json());
+      if (expRes.ok) setExperiences(await expRes.json());
+      if (acadRes.ok) setAcademics(await acadRes.json());
+      if (skillRes.ok) setSkills(await skillRes.json());
+      if (msgRes.ok) setMessages(await msgRes.json());
+      if (aboutRes.ok) {
+        const aData = await aboutRes.json();
+        setAboutData({
+          eyebrow: aData.eyebrow || "About Me",
+          headline: aData.headline || "More Than Just A Coder",
+          paragraphsText: Array.isArray(aData.paragraphs) ? aData.paragraphs.join("\n\n") : "",
+          summaryTitle: aData.summaryTitle || "About Me Summary",
+          summaryItems: Array.isArray(aData.summaryItems) ? aData.summaryItems : [],
+        });
+      }
+      setApiOnline(true);
+    } catch (err) {
+      console.error(err);
+      setApiOnline(false);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -114,13 +186,25 @@ export default function AdminPage() {
   const fetchTabData = async (tab: string) => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/${tab}`);
+      const res = await fetch(`${API_BASE}/${tab}`, {
+        headers: tab === "messages" && token ? { Authorization: `Bearer ${token}` } : {},
+      });
       if (res.ok) {
         const data = await res.json();
         if (tab === "projects") setProjects(data);
         if (tab === "experience") setExperiences(data);
         if (tab === "academics") setAcademics(data);
         if (tab === "skills") setSkills(data);
+        if (tab === "messages") setMessages(data);
+        if (tab === "about") {
+          setAboutData({
+            eyebrow: data.eyebrow || "About Me",
+            headline: data.headline || "More Than Just A Coder",
+            paragraphsText: Array.isArray(data.paragraphs) ? data.paragraphs.join("\n\n") : "",
+            summaryTitle: data.summaryTitle || "About Me Summary",
+            summaryItems: Array.isArray(data.summaryItems) ? data.summaryItems : [],
+          });
+        }
         setApiOnline(true);
       }
     } catch (err) {
@@ -131,32 +215,72 @@ export default function AdminPage() {
     }
   };
 
-  const handleSeedData = async () => {
-    if (!confirm("This will push all current portfolio data (Projects, Experience, Academics, Skills) into MongoDB. Continue?")) return;
-    setStatusMessage("Seeding MongoDB database...");
-
+  const handleSaveAbout = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSavingAbout(true);
     try {
-      const res = await fetch(`${API_BASE}/auth/seed`, {
-        method: "POST",
+      const payload = {
+        eyebrow: aboutData.eyebrow,
+        headline: aboutData.headline,
+        paragraphs: aboutData.paragraphsText
+          .split(/\n\s*\n|\n/)
+          .map((p) => p.trim())
+          .filter(Boolean),
+        summaryTitle: aboutData.summaryTitle,
+        summaryItems: aboutData.summaryItems.filter((item) => item.label.trim() || item.value.trim()),
+      };
+
+      const res = await fetch(`${API_BASE}/about`, {
+        method: "PUT",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
+        body: JSON.stringify(payload),
       });
 
-      const data = await res.json();
       if (res.ok) {
-        setStatusMessage("Database seeded successfully with all current portfolio items!");
-        fetchTabData(activeTab);
+        setStatusMessage("About section updated successfully!");
       } else {
-        setStatusMessage(`Seed error: ${data.message}`);
+        const err = await res.json().catch(() => ({}));
+        alert(err.message || "Failed to update About section.");
       }
-    } catch (err: any) {
-      setStatusMessage("Failed to run seed: Backend unreachable.");
+    } catch {
+      alert("Error connecting to server.");
+    } finally {
+      setIsSavingAbout(false);
+    }
+  };
+
+  const openMessagePreview = async (msg: any) => {
+    setPreviewMessage(msg);
+    if (!msg.isRead && msg._id && token) {
+      try {
+        const res = await fetch(`${API_BASE}/messages/${msg._id}/read`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ isRead: true }),
+        });
+        if (res.ok) {
+          setMessages((prev) =>
+            prev.map((m) => (m._id === msg._id ? { ...m, isRead: true } : m))
+          );
+          setPreviewMessage({ ...msg, isRead: true });
+        }
+      } catch {
+        // Ignore silent read update failure
+      }
     }
   };
 
   const handleDelete = async (tab: string, id: string) => {
+    if (!id) {
+      fetchTabData(tab);
+      return;
+    }
     if (!confirm("Are you sure you want to delete this entry?")) return;
 
     try {
@@ -167,11 +291,24 @@ export default function AdminPage() {
         },
       });
 
-      if (res.ok) {
-        setStatusMessage("Item deleted successfully.");
+      const data = await res.json().catch(() => ({}));
+
+      if (res.ok || res.status === 404) {
+        if (tab === "projects") setProjects((prev) => prev.filter((item) => item._id !== id));
+        if (tab === "experience") setExperiences((prev) => prev.filter((item) => item._id !== id));
+        if (tab === "academics") setAcademics((prev) => prev.filter((item) => item._id !== id));
+        if (tab === "skills") setSkills((prev) => prev.filter((item) => item._id !== id));
+        if (tab === "messages") setMessages((prev) => prev.filter((item) => item._id !== id));
+        setStatusMessage(
+          res.ok ? "Item deleted successfully." : "Item was already removed from database."
+        );
         fetchTabData(tab);
+      } else if (res.status === 401) {
+        setToken(null);
+        localStorage.removeItem("portfolio_admin_token");
+        setAuthError("Session expired. Please sign in again.");
       } else {
-        alert("Failed to delete item.");
+        alert(data.message || "Failed to delete item.");
       }
     } catch (err) {
       alert("Error connecting to server.");
@@ -180,18 +317,21 @@ export default function AdminPage() {
 
   const openCreateModal = (type: "projects" | "experience" | "academics" | "skills") => {
     setModalType(type);
+    setUploadedFileName("");
+    setCategorySearch("");
+    setCategoryDropdownOpen(false);
     if (type === "projects") {
+      const existingCats = projects.map((p) => p.category).filter(Boolean);
+      setCategoryOptions((prev) => Array.from(new Set([...prev, ...existingCats])));
       setEditingItem({
         title: "",
-        category: "Full-Stack Web Application",
-        subtitle: "",
+        category: "Internship",
+        image: "",
         description: "",
         problemSolved: "",
-        features: "",
         technologies: "",
-        githubUrl: "https://github.com",
         liveUrl: "",
-        previewType: "chat",
+        githubUrl: "",
       });
     } else if (type === "experience") {
       setEditingItem({
@@ -208,14 +348,14 @@ export default function AdminPage() {
         qualification: "",
         institution: "",
         duration: "",
-        status: "",
+        description: "",
         relevantSubjects: "",
       });
     } else if (type === "skills") {
       setEditingItem({
-        category: "",
-        description: "",
-        skills: "",
+        logo: "",
+        name: "",
+        level: "Basic",
       });
     }
     setIsModalOpen(true);
@@ -223,14 +363,18 @@ export default function AdminPage() {
 
   const openEditModal = (type: "projects" | "experience" | "academics" | "skills", item: any) => {
     setModalType(type);
+    setUploadedFileName(item.image ? "Uploaded image" : "");
+    setCategorySearch("");
+    setCategoryDropdownOpen(false);
+    if (type === "projects") {
+      const existingCats = projects.map((p) => p.category).filter(Boolean);
+      setCategoryOptions((prev) => Array.from(new Set([...prev, ...existingCats])));
+    }
     const itemCopy = { ...item };
     if (Array.isArray(itemCopy.features)) itemCopy.features = itemCopy.features.join("\n");
     if (Array.isArray(itemCopy.technologies)) itemCopy.technologies = itemCopy.technologies.join(", ");
     if (Array.isArray(itemCopy.responsibilities)) itemCopy.responsibilities = itemCopy.responsibilities.join("\n");
     if (Array.isArray(itemCopy.relevantSubjects)) itemCopy.relevantSubjects = itemCopy.relevantSubjects.join(", ");
-    if (Array.isArray(itemCopy.skills)) {
-      itemCopy.skills = itemCopy.skills.map((s: any) => s.name || s).join(", ");
-    }
     setEditingItem(itemCopy);
     setIsModalOpen(true);
   };
@@ -251,9 +395,6 @@ export default function AdminPage() {
     }
     if (typeof payload.relevantSubjects === "string") {
       payload.relevantSubjects = payload.relevantSubjects.split(",").map((s: string) => s.trim()).filter(Boolean);
-    }
-    if (typeof payload.skills === "string") {
-      payload.skills = payload.skills.split(",").map((s: string) => ({ name: s.trim(), level: "Intermediate" })).filter((s: any) => s.name);
     }
 
     const isEdit = !!payload._id;
@@ -347,63 +488,224 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f8f9fb] text-[#101828]">
-      {/* Top Navbar */}
-      <header className="bg-white border-b border-[#e4e7ec] sticky top-0 z-30">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <h1 className="text-xl font-bold text-[#101828] flex items-center gap-2">
-              <Database className="h-5 w-5 text-[#356df3]" />
-              Portfolio Admin Hub
+    <div className="min-h-screen bg-[#f8f9fb] text-[#101828] flex flex-col md:flex-row">
+      {/* Left Sidebar */}
+      <aside className="w-full md:w-64 lg:w-72 bg-white border-b md:border-b-0 md:border-r border-[#e4e7ec] md:h-screen md:sticky md:top-0 flex flex-col justify-between shrink-0 z-30">
+        <div>
+          {/* Sidebar Brand */}
+          <div className="px-5 py-5 border-b border-[#e4e7ec]">
+            <h1 className="text-lg font-bold text-[#101828]">
+              Admin Panel
             </h1>
-
-            {/* Health status badge */}
-            <span
-              className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${
-                apiOnline
-                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                  : "bg-amber-50 text-amber-700 border-amber-200"
-              }`}
-            >
-              <span className={`h-2 w-2 rounded-full ${apiOnline ? "bg-emerald-500" : "bg-amber-500"}`} />
-              {apiOnline ? "Express + MongoDB Online" : "Backend Offline"}
-            </span>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          {/* Sidebar Navigation */}
+          <nav className="p-3 sm:p-4 flex md:flex-col gap-1.5 overflow-x-auto">
             <button
-              onClick={handleSeedData}
-              title="Push all pre-existing portfolio data to MongoDB"
-              className="px-3 py-1.5 text-xs font-medium bg-white text-[#344054] border border-[#d0d5dd] rounded-lg hover:bg-[#f8f9fb] flex items-center gap-1.5 transition-colors"
+              onClick={() => setActiveTab("dashboard")}
+              className={`px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between gap-2 transition-all shrink-0 ${activeTab === "dashboard"
+                ? "bg-[#356df3] text-white shadow-xs"
+                : "text-[#475467] hover:bg-[#f8f9fb] hover:text-[#101828]"
+                }`}
             >
-              <RefreshCw className="h-3.5 w-3.5 text-[#356df3]" />
-              <span className="hidden sm:inline">Push Default Data to DB</span>
-              <span className="sm:hidden">Seed DB</span>
+              <span className="flex items-center gap-2.5">
+                <LayoutDashboard className="h-4 w-4" />
+                Dashboard
+              </span>
             </button>
 
-            <a
-              href="/"
-              target="_blank"
-              rel="noreferrer"
-              className="px-3 py-1.5 text-xs font-medium bg-white text-[#344054] border border-[#d0d5dd] rounded-lg hover:bg-[#f8f9fb] flex items-center gap-1.5 transition-colors"
+            <button
+              onClick={() => setActiveTab("about")}
+              className={`px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between gap-2 transition-all shrink-0 ${activeTab === "about"
+                ? "bg-[#356df3] text-white shadow-xs"
+                : "text-[#475467] hover:bg-[#f8f9fb] hover:text-[#101828]"
+                }`}
             >
-              <ExternalLink className="h-3.5 w-3.5" />
-              <span>View Portfolio</span>
-            </a>
+              <span className="flex items-center gap-2.5">
+                <User className="h-4 w-4" />
+                About
+              </span>
+            </button>
 
             <button
-              onClick={handleLogout}
-              className="px-3 py-1.5 text-xs font-medium bg-red-50 text-red-700 border border-red-200 rounded-lg hover:bg-red-100 flex items-center gap-1.5 transition-colors"
+              onClick={() => setActiveTab("projects")}
+              className={`px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between gap-2 transition-all shrink-0 ${activeTab === "projects"
+                ? "bg-[#356df3] text-white shadow-xs"
+                : "text-[#475467] hover:bg-[#f8f9fb] hover:text-[#101828]"
+                }`}
             >
-              <LogOut className="h-3.5 w-3.5" />
-              <span>Logout</span>
+              <span className="flex items-center gap-2.5">
+                <FolderKanban className="h-4 w-4" />
+                Projects
+              </span>
+              <span
+                className={`text-xs font-mono px-2 py-0.5 rounded-full ${activeTab === "projects"
+                  ? "bg-white/20 text-white"
+                  : "bg-[#f2f4f7] text-[#475467]"
+                  }`}
+              >
+                {projects.length}
+              </span>
             </button>
-          </div>
+
+            <button
+              onClick={() => setActiveTab("experience")}
+              className={`px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between gap-2 transition-all shrink-0 ${activeTab === "experience"
+                ? "bg-[#356df3] text-white shadow-xs"
+                : "text-[#475467] hover:bg-[#f8f9fb] hover:text-[#101828]"
+                }`}
+            >
+              <span className="flex items-center gap-2.5">
+                <Briefcase className="h-4 w-4" />
+                Experience
+              </span>
+              <span
+                className={`text-xs font-mono px-2 py-0.5 rounded-full ${activeTab === "experience"
+                  ? "bg-white/20 text-white"
+                  : "bg-[#f2f4f7] text-[#475467]"
+                  }`}
+              >
+                {experiences.length}
+              </span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab("academics")}
+              className={`px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between gap-2 transition-all shrink-0 ${activeTab === "academics"
+                ? "bg-[#356df3] text-white shadow-xs"
+                : "text-[#475467] hover:bg-[#f8f9fb] hover:text-[#101828]"
+                }`}
+            >
+              <span className="flex items-center gap-2.5">
+                <GraduationCap className="h-4 w-4" />
+                Academics
+              </span>
+              <span
+                className={`text-xs font-mono px-2 py-0.5 rounded-full ${activeTab === "academics"
+                  ? "bg-white/20 text-white"
+                  : "bg-[#f2f4f7] text-[#475467]"
+                  }`}
+              >
+                {academics.length}
+              </span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab("skills")}
+              className={`px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between gap-2 transition-all shrink-0 ${activeTab === "skills"
+                ? "bg-[#356df3] text-white shadow-xs"
+                : "text-[#475467] hover:bg-[#f8f9fb] hover:text-[#101828]"
+                }`}
+            >
+              <span className="flex items-center gap-2.5">
+                <Sparkles className="h-4 w-4" />
+                Skills
+              </span>
+              <span
+                className={`text-xs font-mono px-2 py-0.5 rounded-full ${activeTab === "skills"
+                  ? "bg-white/20 text-white"
+                  : "bg-[#f2f4f7] text-[#475467]"
+                  }`}
+              >
+                {skills.length}
+              </span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab("messages")}
+              className={`px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between gap-2 transition-all shrink-0 ${activeTab === "messages"
+                ? "bg-[#356df3] text-white shadow-xs"
+                : "text-[#475467] hover:bg-[#f8f9fb] hover:text-[#101828]"
+                }`}
+            >
+              <span className="flex items-center gap-2.5">
+                <Mail className="h-4 w-4" />
+                Messages
+              </span>
+              <span
+                className={`text-xs font-mono px-2 py-0.5 rounded-full ${activeTab === "messages"
+                  ? "bg-white/20 text-white"
+                  : messages.some((m) => !m.isRead)
+                    ? "bg-blue-50 text-[#356df3] font-bold"
+                    : "bg-[#f2f4f7] text-[#475467]"
+                  }`}
+              >
+                {messages.length}
+              </span>
+            </button>
+          </nav>
         </div>
-      </header>
 
-      {/* Main Container */}
-      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+        {/* Sidebar Footer Actions */}
+        <div className="p-4 border-t border-[#e4e7ec] flex flex-row gap-2">
+          <a
+            href="/"
+            target="_blank"
+            rel="noreferrer"
+            className="flex-1 px-3 py-2 text-xs font-medium bg-white text-[#344054] border border-[#d0d5dd] rounded-lg hover:bg-[#f8f9fb] flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
+          >
+            <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+            <span>View Portfolio</span>
+          </a>
+
+          <button
+            onClick={handleLogout}
+            className="flex-1 px-3 py-2 text-xs font-medium bg-red-50 text-red-700 border border-red-200 rounded-lg hover:bg-red-100 flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
+          >
+            <LogOut className="h-3.5 w-3.5 shrink-0" />
+            <span>Logout</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content Area */}
+      <main className="flex-1 min-w-0 px-4 sm:px-8 py-6 sm:py-8 max-w-5xl">
+        {/* Section Header Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-6 pb-4 border-b border-[#e4e7ec]">
+          <div>
+            <h2 className="text-2xl font-bold text-[#101828] capitalize">{activeTab}</h2>
+            <p className="text-xs text-[#667085] mt-0.5">
+              {activeTab === "dashboard"
+                ? "Complete overview of your portfolio data stored in MongoDB"
+                : `Manage your ${activeTab} entries stored in MongoDB`}
+            </p>
+          </div>
+
+          {activeTab === "dashboard" ? (
+            <button
+              onClick={fetchAllTabs}
+              className="px-4 py-2 bg-white hover:bg-[#f8f9fb] text-[#344054] border border-[#d0d5dd] font-medium text-sm rounded-lg flex items-center gap-1.5 shadow-2xs transition-colors"
+            >
+              <RefreshCw className="h-4 w-4 text-[#356df3]" />
+              <span>Refresh All</span>
+            </button>
+          ) : activeTab === "about" ? (
+            <button
+              onClick={() => fetchTabData("about")}
+              className="px-4 py-2 bg-white hover:bg-[#f8f9fb] text-[#344054] border border-[#d0d5dd] font-medium text-sm rounded-lg flex items-center gap-1.5 shadow-2xs transition-colors"
+            >
+              <RefreshCw className="h-4 w-4 text-[#356df3]" />
+              <span>Reload About</span>
+            </button>
+          ) : activeTab === "messages" ? (
+            <button
+              onClick={() => fetchTabData("messages")}
+              className="px-4 py-2 bg-white hover:bg-[#f8f9fb] text-[#344054] border border-[#d0d5dd] font-medium text-sm rounded-lg flex items-center gap-1.5 shadow-2xs transition-colors"
+            >
+              <RefreshCw className="h-4 w-4 text-[#356df3]" />
+              <span>Refresh Messages</span>
+            </button>
+          ) : (
+            <button
+              onClick={() => openCreateModal(activeTab)}
+              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm rounded-lg flex items-center gap-1.5 shadow-xs transition-colors"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Add New {activeTab === "experience" ? "Experience" : activeTab.slice(0, -1)}</span>
+            </button>
+          )}
+        </div>
+
         {statusMessage && (
           <div className="mb-6 p-3.5 bg-blue-50 border border-blue-200 text-[#356df3] text-sm rounded-xl flex items-center justify-between">
             <span className="flex items-center gap-2 font-medium">
@@ -416,67 +718,6 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* Tab Controls */}
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-6 border-b border-[#e4e7ec] pb-4">
-          <div className="flex flex-wrap gap-2">
-            <button
-              onClick={() => setActiveTab("projects")}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition-all ${
-                activeTab === "projects"
-                  ? "bg-[#356df3] text-white shadow-xs"
-                  : "bg-white text-[#475467] border border-[#e4e7ec] hover:bg-[#f8f9fb]"
-              }`}
-            >
-              <FolderKanban className="h-4 w-4" />
-              Projects ({projects.length})
-            </button>
-
-            <button
-              onClick={() => setActiveTab("experience")}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition-all ${
-                activeTab === "experience"
-                  ? "bg-[#356df3] text-white shadow-xs"
-                  : "bg-white text-[#475467] border border-[#e4e7ec] hover:bg-[#f8f9fb]"
-              }`}
-            >
-              <Briefcase className="h-4 w-4" />
-              Experience ({experiences.length})
-            </button>
-
-            <button
-              onClick={() => setActiveTab("academics")}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition-all ${
-                activeTab === "academics"
-                  ? "bg-[#356df3] text-white shadow-xs"
-                  : "bg-white text-[#475467] border border-[#e4e7ec] hover:bg-[#f8f9fb]"
-              }`}
-            >
-              <GraduationCap className="h-4 w-4" />
-              Academics ({academics.length})
-            </button>
-
-            <button
-              onClick={() => setActiveTab("skills")}
-              className={`px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition-all ${
-                activeTab === "skills"
-                  ? "bg-[#356df3] text-white shadow-xs"
-                  : "bg-white text-[#475467] border border-[#e4e7ec] hover:bg-[#f8f9fb]"
-              }`}
-            >
-              <Sparkles className="h-4 w-4" />
-              Skills ({skills.length})
-            </button>
-          </div>
-
-          <button
-            onClick={() => openCreateModal(activeTab)}
-            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm rounded-lg flex items-center gap-1.5 shadow-xs transition-colors"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Add New {activeTab.slice(0, -1)}</span>
-          </button>
-        </div>
-
         {/* Tab Content Display */}
         {loading ? (
           <div className="py-16 text-center text-[#667085] text-sm">
@@ -485,6 +726,358 @@ export default function AdminPage() {
           </div>
         ) : (
           <div className="space-y-4">
+            {/* DASHBOARD OVERVIEW TAB */}
+            {activeTab === "dashboard" && (
+              <div className="space-y-6">
+                {/* Summary Stat Cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <button
+                    onClick={() => setActiveTab("projects")}
+                    className="bg-white border border-[#e4e7ec] hover:border-[#356df3] rounded-xl p-5 text-left transition-all shadow-2xs group"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="p-2 rounded-lg bg-blue-50 text-[#356df3]">
+                        <FolderKanban className="h-5 w-5" />
+                      </span>
+                      <ArrowRight className="h-4 w-4 text-[#98a2b3] group-hover:text-[#356df3] transition-colors" />
+                    </div>
+                    <p className="text-2xl font-bold text-[#101828] mt-3">{projects.length}</p>
+                    <p className="text-xs font-medium text-[#667085] mt-0.5">Total Projects</p>
+                  </button>
+
+                  <button
+                    onClick={() => setActiveTab("experience")}
+                    className="bg-white border border-[#e4e7ec] hover:border-[#356df3] rounded-xl p-5 text-left transition-all shadow-2xs group"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="p-2 rounded-lg bg-emerald-50 text-emerald-600">
+                        <Briefcase className="h-5 w-5" />
+                      </span>
+                      <ArrowRight className="h-4 w-4 text-[#98a2b3] group-hover:text-[#356df3] transition-colors" />
+                    </div>
+                    <p className="text-2xl font-bold text-[#101828] mt-3">{experiences.length}</p>
+                    <p className="text-xs font-medium text-[#667085] mt-0.5">Experience Roles</p>
+                  </button>
+
+                  <button
+                    onClick={() => setActiveTab("academics")}
+                    className="bg-white border border-[#e4e7ec] hover:border-[#356df3] rounded-xl p-5 text-left transition-all shadow-2xs group"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="p-2 rounded-lg bg-amber-50 text-amber-600">
+                        <GraduationCap className="h-5 w-5" />
+                      </span>
+                      <ArrowRight className="h-4 w-4 text-[#98a2b3] group-hover:text-[#356df3] transition-colors" />
+                    </div>
+                    <p className="text-2xl font-bold text-[#101828] mt-3">{academics.length}</p>
+                    <p className="text-xs font-medium text-[#667085] mt-0.5">Academic Records</p>
+                  </button>
+
+                  <button
+                    onClick={() => setActiveTab("skills")}
+                    className="bg-white border border-[#e4e7ec] hover:border-[#356df3] rounded-xl p-5 text-left transition-all shadow-2xs group"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="p-2 rounded-lg bg-purple-50 text-purple-600">
+                        <Sparkles className="h-5 w-5" />
+                      </span>
+                      <ArrowRight className="h-4 w-4 text-[#98a2b3] group-hover:text-[#356df3] transition-colors" />
+                    </div>
+                    <p className="text-2xl font-bold text-[#101828] mt-3">{skills.length}</p>
+                    <p className="text-xs font-medium text-[#667085] mt-0.5">Total Skills</p>
+                  </button>
+                </div>
+
+                {/* All Sections Overview Grid */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* Projects Summary */}
+                  <div className="bg-white border border-[#e4e7ec] rounded-2xl p-5 shadow-2xs">
+                    <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#f2f4f7]">
+                      <h3 className="text-sm font-bold text-[#101828] flex items-center gap-2">
+                        <FolderKanban className="h-4 w-4 text-[#356df3]" />
+                        Projects ({projects.length})
+                      </h3>
+                      <button
+                        onClick={() => openCreateModal("projects")}
+                        className="text-xs font-semibold text-[#356df3] hover:underline flex items-center gap-1"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Add
+                      </button>
+                    </div>
+                    {projects.length === 0 ? (
+                      <p className="text-xs text-[#667085] py-4 text-center">No projects added yet.</p>
+                    ) : (
+                      <div className="space-y-3">
+                        {projects.map((proj) => (
+                          <div
+                            key={proj._id || proj.title}
+                            className="flex items-start justify-between gap-3 p-3 rounded-xl bg-[#f8f9fb] border border-[#e4e7ec]"
+                          >
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm font-bold text-[#101828] truncate">{proj.title}</span>
+                                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-50 text-[#356df3] shrink-0">
+                                  {proj.category}
+                                </span>
+                              </div>
+                              <p className="text-xs text-[#475467] truncate mt-0.5">{proj.subtitle}</p>
+                            </div>
+                            <button
+                              onClick={() => openEditModal("projects", proj)}
+                              className="p-1.5 text-xs text-[#475467] hover:text-[#101828] bg-white border border-[#e4e7ec] rounded-lg shrink-0"
+                              title="Edit project"
+                            >
+                              <Edit2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Experience Summary */}
+                  <div className="bg-white border border-[#e4e7ec] rounded-2xl p-5 shadow-2xs">
+                    <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#f2f4f7]">
+                      <h3 className="text-sm font-bold text-[#101828] flex items-center gap-2">
+                        <Briefcase className="h-4 w-4 text-emerald-600" />
+                        Experience ({experiences.length})
+                      </h3>
+                      <button
+                        onClick={() => openCreateModal("experience")}
+                        className="text-xs font-semibold text-[#356df3] hover:underline flex items-center gap-1"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Add
+                      </button>
+                    </div>
+                    {experiences.length === 0 ? (
+                      <p className="text-xs text-[#667085] py-4 text-center">No experience entries added yet.</p>
+                    ) : (
+                      <div className="space-y-3">
+                        {experiences.map((exp) => (
+                          <div
+                            key={exp._id || exp.role}
+                            className="flex items-start justify-between gap-3 p-3 rounded-xl bg-[#f8f9fb] border border-[#e4e7ec]"
+                          >
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm font-bold text-[#101828] truncate">{exp.role}</span>
+                                <span className="text-[10px] font-mono text-[#667085] shrink-0">{exp.period}</span>
+                              </div>
+                              <p className="text-xs text-[#475467] truncate mt-0.5">
+                                {exp.organization} · {exp.workMode}
+                              </p>
+                            </div>
+                            <button
+                              onClick={() => openEditModal("experience", exp)}
+                              className="p-1.5 text-xs text-[#475467] hover:text-[#101828] bg-white border border-[#e4e7ec] rounded-lg shrink-0"
+                              title="Edit experience"
+                            >
+                              <Edit2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Academics Summary */}
+                  <div className="bg-white border border-[#e4e7ec] rounded-2xl p-5 shadow-2xs">
+                    <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#f2f4f7]">
+                      <h3 className="text-sm font-bold text-[#101828] flex items-center gap-2">
+                        <GraduationCap className="h-4 w-4 text-amber-600" />
+                        Academics ({academics.length})
+                      </h3>
+                      <button
+                        onClick={() => openCreateModal("academics")}
+                        className="text-xs font-semibold text-[#356df3] hover:underline flex items-center gap-1"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Add
+                      </button>
+                    </div>
+                    {academics.length === 0 ? (
+                      <p className="text-xs text-[#667085] py-4 text-center">No academic records added yet.</p>
+                    ) : (
+                      <div className="space-y-3">
+                        {academics.map((acad) => (
+                          <div
+                            key={acad._id || acad.qualification}
+                            className="flex items-start justify-between gap-3 p-3 rounded-xl bg-[#f8f9fb] border border-[#e4e7ec]"
+                          >
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm font-bold text-[#101828] truncate">{acad.qualification}</span>
+                                <span className="text-[10px] font-mono text-[#356df3] shrink-0">{acad.duration}</span>
+                              </div>
+                              <p className="text-xs text-[#475467] truncate mt-0.5">{acad.institution}</p>
+                            </div>
+                            <button
+                              onClick={() => openEditModal("academics", acad)}
+                              className="p-1.5 text-xs text-[#475467] hover:text-[#101828] bg-white border border-[#e4e7ec] rounded-lg shrink-0"
+                              title="Edit academic record"
+                            >
+                              <Edit2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Skills Summary */}
+                  <div className="bg-white border border-[#e4e7ec] rounded-2xl p-5 shadow-2xs">
+                    <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#f2f4f7]">
+                      <h3 className="text-sm font-bold text-[#101828] flex items-center gap-2">
+                        <Sparkles className="h-4 w-4 text-purple-600" />
+                        Skills ({skills.length})
+                      </h3>
+                      <button
+                        onClick={() => openCreateModal("skills")}
+                        className="text-xs font-semibold text-[#356df3] hover:underline flex items-center gap-1"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Add
+                      </button>
+                    </div>
+                    {skills.length === 0 ? (
+                      <p className="text-xs text-[#667085] py-4 text-center">No skills added yet.</p>
+                    ) : (
+                      <div className="space-y-3">
+                        {skills.map((sk, i) => (
+                          <div
+                            key={sk._id || i}
+                            className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#f8f9fb] border border-[#e4e7ec]"
+                          >
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm font-bold text-[#101828] truncate">{sk.name}</span>
+                                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-50 text-[#356df3] shrink-0">
+                                  {sk.level}
+                                </span>
+                              </div>
+                              <p className="text-xs font-mono text-[#667085] truncate mt-0.5">
+                                Logo: {sk.logo}
+                              </p>
+                            </div>
+                            <button
+                              onClick={() => openEditModal("skills", sk)}
+                              className="p-1.5 text-xs text-[#475467] hover:text-[#101828] bg-white border border-[#e4e7ec] rounded-lg shrink-0"
+                              title="Edit skill"
+                            >
+                              <Edit2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ABOUT TAB */}
+            {activeTab === "about" && (
+              <form onSubmit={handleSaveAbout} className="space-y-6">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                  {/* Left: Paragraphs Only */}
+                  <div className="lg:col-span-6 bg-white border border-[#e4e7ec] rounded-2xl p-5 shadow-2xs space-y-4">
+                    <h3 className="text-sm font-bold text-[#101828] pb-2 border-b border-[#f2f4f7]">
+                      About Me Paragraphs
+                    </h3>
+
+                    <div>
+                      <label className="block text-xs font-bold font-mono text-[#344054] mb-1">
+                        Paragraphs (One paragraph per line)
+                      </label>
+                      <textarea
+                        rows={12}
+                        value={aboutData.paragraphsText}
+                        onChange={(e) => setAboutData({ ...aboutData, paragraphsText: e.target.value })}
+                        placeholder="Leave empty to display the default hardcoded paragraphs..."
+                        className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg leading-relaxed"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Right: Summary Table Fields */}
+                  <div className="lg:col-span-6 bg-white border border-[#e4e7ec] rounded-2xl p-5 shadow-2xs space-y-4">
+                    <div className="flex items-center justify-between pb-2 border-b border-[#f2f4f7]">
+                      <h3 className="text-sm font-bold text-[#101828]">Summary Table</h3>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setAboutData({
+                            ...aboutData,
+                            summaryItems: [...aboutData.summaryItems, { label: "", value: "" }],
+                          })
+                        }
+                        className="text-xs font-semibold text-[#356df3] hover:underline flex items-center gap-1"
+                      >
+                        <Plus className="h-3.5 w-3.5" /> Add Cell
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[380px] overflow-y-auto pr-1">
+                      {aboutData.summaryItems.map((item, idx) => (
+                        <div
+                          key={idx}
+                          className="p-3 rounded-xl bg-[#f8f9fb] border border-[#e4e7ec] space-y-2 relative"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10px] font-mono text-[#667085]">Cell #{idx + 1}</span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setAboutData({
+                                  ...aboutData,
+                                  summaryItems: aboutData.summaryItems.filter((_, i) => i !== idx),
+                                })
+                              }
+                              className="text-red-500 hover:text-red-700"
+                              title="Remove cell"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          </div>
+                          <input
+                            type="text"
+                            value={item.label}
+                            onChange={(e) => {
+                              const updated = [...aboutData.summaryItems];
+                              updated[idx] = { ...updated[idx], label: e.target.value };
+                              setAboutData({ ...aboutData, summaryItems: updated });
+                            }}
+                            placeholder="Title (e.g. Location)"
+                            className="w-full px-2.5 py-1.5 text-xs font-bold border border-[#d0d5dd] rounded-md bg-white"
+                          />
+                          <input
+                            type="text"
+                            value={item.value}
+                            onChange={(e) => {
+                              const updated = [...aboutData.summaryItems];
+                              updated[idx] = { ...updated[idx], value: e.target.value };
+                              setAboutData({ ...aboutData, summaryItems: updated });
+                            }}
+                            placeholder="Value (e.g. Mumbai, India)"
+                            className="w-full px-2.5 py-1.5 text-xs border border-[#d0d5dd] rounded-md bg-white"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={isSavingAbout}
+                    className="px-5 py-2.5 text-sm font-semibold bg-[#356df3] text-white rounded-lg hover:bg-[#2754c5] flex items-center gap-2 disabled:opacity-50"
+                  >
+                    <Save className="h-4 w-4" />
+                    <span>{isSavingAbout ? "Saving..." : "Save About Section"}</span>
+                  </button>
+                </div>
+              </form>
+            )}
+
             {/* PROJECTS TAB */}
             {activeTab === "projects" && (
               <>
@@ -492,32 +1085,32 @@ export default function AdminPage() {
                   <div className="p-12 text-center bg-white border border-dashed border-[#d0d5dd] rounded-2xl">
                     <p className="text-[#667085] text-sm mb-3">No projects found in database.</p>
                     <button
-                      onClick={handleSeedData}
+                      onClick={() => openCreateModal("projects")}
                       className="px-4 py-2 text-xs font-medium bg-[#356df3] text-white rounded-lg hover:bg-[#2754c5]"
                     >
-                      Seed Current Projects from Portfolio
+                      Add First Project
                     </button>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {projects.map((proj) => (
                       <div
                         key={proj._id || proj.title}
-                        className="bg-white border border-[#e4e7ec] rounded-xl p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                        className="bg-white border border-[#e4e7ec] rounded-xl p-4 shadow-xs flex flex-col justify-between gap-4"
                       >
-                        <div className="space-y-1">
+                        <div className="space-y-1.5 min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-blue-50 text-[#356df3]">
+                            <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-blue-50 text-[#356df3]">
                               {proj.category}
                             </span>
                           </div>
-                          <h3 className="text-lg font-bold text-[#101828]">{proj.title}</h3>
-                          <p className="text-xs text-[#475467]">{proj.subtitle}</p>
+                          <h3 className="text-base font-bold text-[#101828] leading-snug truncate">{proj.title}</h3>
+                          <p className="text-xs text-[#475467] line-clamp-2">{proj.description || proj.subtitle}</p>
                           <div className="flex flex-wrap gap-1 mt-2">
                             {proj.technologies?.map((tech: string) => (
                               <span
                                 key={tech}
-                                className="text-[11px] font-mono px-2 py-0.5 rounded bg-[#f8f9fb] border border-[#e4e7ec] text-[#344054]"
+                                className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#f8f9fb] border border-[#e4e7ec] text-[#344054]"
                               >
                                 {tech}
                               </span>
@@ -525,20 +1118,28 @@ export default function AdminPage() {
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex items-center gap-2 pt-3 border-t border-[#f2f4f7]">
                           <button
                             onClick={() => openEditModal("projects", proj)}
-                            className="p-2 text-xs text-[#344054] border border-[#d0d5dd] rounded-lg hover:bg-[#f8f9fb] flex items-center gap-1"
+                            className="flex-1 px-2.5 py-1.5 text-xs text-[#344054] border border-[#d0d5dd] rounded-lg hover:bg-[#f8f9fb] flex items-center justify-center gap-1"
                           >
                             <Edit2 className="h-3.5 w-3.5" />
                             <span>Edit</span>
                           </button>
                           <button
                             onClick={() => handleDelete("projects", proj._id)}
-                            className="p-2 text-xs text-red-600 border border-red-200 rounded-lg hover:bg-red-50 flex items-center gap-1"
+                            className="flex-1 px-2.5 py-1.5 text-xs text-red-600 border border-red-200 rounded-lg hover:bg-red-50 flex items-center justify-center gap-1"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                             <span>Delete</span>
+                          </button>
+                          <button
+                            onClick={() => setPreviewProject(proj)}
+                            className="p-1.5 text-xs text-[#356df3] border border-blue-200 rounded-lg hover:bg-blue-50 flex items-center justify-center shrink-0"
+                            title="Preview project"
+                            aria-label="Preview project"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       </div>
@@ -555,49 +1156,57 @@ export default function AdminPage() {
                   <div className="p-12 text-center bg-white border border-dashed border-[#d0d5dd] rounded-2xl">
                     <p className="text-[#667085] text-sm mb-3">No experience entries found in database.</p>
                     <button
-                      onClick={handleSeedData}
+                      onClick={() => openCreateModal("experience")}
                       className="px-4 py-2 text-xs font-medium bg-[#356df3] text-white rounded-lg hover:bg-[#2754c5]"
                     >
-                      Seed Current Experience from Portfolio
+                      Add First Experience
                     </button>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {experiences.map((exp) => (
                       <div
                         key={exp._id || exp.role}
-                        className="bg-white border border-[#e4e7ec] rounded-xl p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                        className="bg-white border border-[#e4e7ec] rounded-xl p-4 shadow-xs flex flex-col justify-between gap-4"
                       >
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-mono font-semibold px-2 py-0.5 rounded bg-blue-50 text-[#356df3]">
+                        <div className="space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-blue-50 text-[#356df3]">
                               {exp.workMode}
                             </span>
-                            <span className="text-xs font-mono text-[#667085]">{exp.period}</span>
+                            <span className="text-[11px] font-mono text-[#667085]">{exp.period}</span>
                           </div>
-                          <h3 className="text-lg font-bold text-[#101828]">{exp.role}</h3>
+                          <h3 className="text-base font-bold text-[#101828] leading-snug">{exp.role}</h3>
                           <p className="text-xs font-semibold text-[#475467]">{exp.organization} · {exp.location}</p>
-                          <ul className="text-xs text-[#344054] list-disc list-inside mt-2 space-y-0.5">
+                          <ul className="text-xs text-[#344054] list-disc list-inside mt-2 space-y-1">
                             {exp.responsibilities?.slice(0, 2).map((r: string, idx: number) => (
-                              <li key={idx}>{r}</li>
+                              <li key={idx} className="line-clamp-2">{r}</li>
                             ))}
                           </ul>
                         </div>
 
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex items-center gap-2 pt-3 border-t border-[#f2f4f7]">
                           <button
                             onClick={() => openEditModal("experience", exp)}
-                            className="p-2 text-xs text-[#344054] border border-[#d0d5dd] rounded-lg hover:bg-[#f8f9fb] flex items-center gap-1"
+                            className="flex-1 px-2.5 py-1.5 text-xs text-[#344054] border border-[#d0d5dd] rounded-lg hover:bg-[#f8f9fb] flex items-center justify-center gap-1"
                           >
                             <Edit2 className="h-3.5 w-3.5" />
                             <span>Edit</span>
                           </button>
                           <button
                             onClick={() => handleDelete("experience", exp._id)}
-                            className="p-2 text-xs text-red-600 border border-red-200 rounded-lg hover:bg-red-50 flex items-center gap-1"
+                            className="flex-1 px-2.5 py-1.5 text-xs text-red-600 border border-red-200 rounded-lg hover:bg-red-50 flex items-center justify-center gap-1"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                             <span>Delete</span>
+                          </button>
+                          <button
+                            onClick={() => setPreviewExperience(exp)}
+                            className="p-1.5 text-xs text-[#356df3] border border-blue-200 rounded-lg hover:bg-blue-50 flex items-center justify-center shrink-0"
+                            title="Preview experience"
+                            aria-label="Preview experience"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       </div>
@@ -614,28 +1223,28 @@ export default function AdminPage() {
                   <div className="p-12 text-center bg-white border border-dashed border-[#d0d5dd] rounded-2xl">
                     <p className="text-[#667085] text-sm mb-3">No academic entries found in database.</p>
                     <button
-                      onClick={handleSeedData}
+                      onClick={() => openCreateModal("academics")}
                       className="px-4 py-2 text-xs font-medium bg-[#356df3] text-white rounded-lg hover:bg-[#2754c5]"
                     >
-                      Seed Current Academics from Portfolio
+                      Add First Academic Entry
                     </button>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 gap-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {academics.map((acad) => (
                       <div
                         key={acad._id || acad.qualification}
-                        className="bg-white border border-[#e4e7ec] rounded-xl p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                        className="bg-white border border-[#e4e7ec] rounded-xl p-4 shadow-xs flex flex-col justify-between gap-4"
                       >
-                        <div className="space-y-1">
-                          <span className="text-xs font-mono text-[#356df3]">{acad.duration}</span>
-                          <h3 className="text-lg font-bold text-[#101828]">{acad.qualification}</h3>
+                        <div className="space-y-1.5">
+                          <span className="text-[11px] font-mono text-[#356df3] block">{acad.duration}</span>
+                          <h3 className="text-base font-bold text-[#101828] leading-snug">{acad.qualification}</h3>
                           <p className="text-xs font-semibold text-[#475467]">{acad.institution}</p>
                           <div className="flex flex-wrap gap-1 mt-2">
                             {acad.relevantSubjects?.map((sub: string) => (
                               <span
                                 key={sub}
-                                className="text-[11px] font-mono px-2 py-0.5 rounded bg-[#f8f9fb] border border-[#e4e7ec] text-[#344054]"
+                                className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#f8f9fb] border border-[#e4e7ec] text-[#344054]"
                               >
                                 {sub}
                               </span>
@@ -643,20 +1252,28 @@ export default function AdminPage() {
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex items-center gap-2 pt-3 border-t border-[#f2f4f7]">
                           <button
                             onClick={() => openEditModal("academics", acad)}
-                            className="p-2 text-xs text-[#344054] border border-[#d0d5dd] rounded-lg hover:bg-[#f8f9fb] flex items-center gap-1"
+                            className="flex-1 px-2.5 py-1.5 text-xs text-[#344054] border border-[#d0d5dd] rounded-lg hover:bg-[#f8f9fb] flex items-center justify-center gap-1"
                           >
                             <Edit2 className="h-3.5 w-3.5" />
                             <span>Edit</span>
                           </button>
                           <button
                             onClick={() => handleDelete("academics", acad._id)}
-                            className="p-2 text-xs text-red-600 border border-red-200 rounded-lg hover:bg-red-50 flex items-center gap-1"
+                            className="flex-1 px-2.5 py-1.5 text-xs text-red-600 border border-red-200 rounded-lg hover:bg-red-50 flex items-center justify-center gap-1"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                             <span>Delete</span>
+                          </button>
+                          <button
+                            onClick={() => setPreviewAcademic(acad)}
+                            className="p-1.5 text-xs text-[#356df3] border border-blue-200 rounded-lg hover:bg-blue-50 flex items-center justify-center shrink-0"
+                            title="Preview academic record"
+                            aria-label="Preview academic record"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       </div>
@@ -671,47 +1288,110 @@ export default function AdminPage() {
               <>
                 {skills.length === 0 ? (
                   <div className="p-12 text-center bg-white border border-dashed border-[#d0d5dd] rounded-2xl">
-                    <p className="text-[#667085] text-sm mb-3">No skill groups found in database.</p>
+                    <p className="text-[#667085] text-sm mb-3">No skills found in database.</p>
                     <button
-                      onClick={handleSeedData}
+                      onClick={() => openCreateModal("skills")}
                       className="px-4 py-2 text-xs font-medium bg-[#356df3] text-white rounded-lg hover:bg-[#2754c5]"
                     >
-                      Seed Current Skills from Portfolio
+                      Add First Skill
                     </button>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 gap-4">
-                    {skills.map((grp) => (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {skills.map((sk, idx) => (
                       <div
-                        key={grp._id || grp.category}
-                        className="bg-white border border-[#e4e7ec] rounded-xl p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                        key={sk._id || idx}
+                        className="bg-white border border-[#e4e7ec] rounded-xl p-4 shadow-xs flex flex-col justify-between gap-4"
                       >
-                        <div className="space-y-1">
-                          <h3 className="text-lg font-bold text-[#101828]">{grp.category}</h3>
-                          <p className="text-xs text-[#475467]">{grp.description}</p>
-                          <div className="flex flex-wrap gap-1 mt-2">
-                            {grp.skills?.map((sk: any, i: number) => (
-                              <span
-                                key={i}
-                                className="text-[11px] font-mono px-2 py-0.5 rounded bg-blue-50 border border-blue-200 text-[#356df3]"
-                              >
-                                {sk.name || sk}
-                              </span>
-                            ))}
+                        <div className="space-y-1.5 min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-blue-50 text-[#356df3]">
+                              {sk.level}
+                            </span>
+                            <span className="text-[11px] font-mono text-[#667085] truncate">
+                              Logo: {sk.logo}
+                            </span>
                           </div>
+                          <h3 className="text-base font-bold text-[#101828] truncate">{sk.name}</h3>
                         </div>
 
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex items-center gap-2 pt-3 border-t border-[#f2f4f7]">
                           <button
-                            onClick={() => openEditModal("skills", grp)}
-                            className="p-2 text-xs text-[#344054] border border-[#d0d5dd] rounded-lg hover:bg-[#f8f9fb] flex items-center gap-1"
+                            onClick={() => openEditModal("skills", sk)}
+                            className="flex-1 px-2.5 py-1.5 text-xs text-[#344054] border border-[#d0d5dd] rounded-lg hover:bg-[#f8f9fb] flex items-center justify-center gap-1"
                           >
                             <Edit2 className="h-3.5 w-3.5" />
                             <span>Edit</span>
                           </button>
                           <button
-                            onClick={() => handleDelete("skills", grp._id)}
-                            className="p-2 text-xs text-red-600 border border-red-200 rounded-lg hover:bg-red-50 flex items-center gap-1"
+                            onClick={() => handleDelete("skills", sk._id)}
+                            className="flex-1 px-2.5 py-1.5 text-xs text-red-600 border border-red-200 rounded-lg hover:bg-red-50 flex items-center justify-center gap-1"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            <span>Delete</span>
+                          </button>
+                          <button
+                            onClick={() => setPreviewSkill(sk)}
+                            className="p-1.5 text-xs text-[#356df3] border border-blue-200 rounded-lg hover:bg-blue-50 flex items-center justify-center shrink-0"
+                            title="Preview skill"
+                            aria-label="Preview skill"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+            {/* MESSAGES TAB */}
+            {activeTab === "messages" && (
+              <>
+                {messages.length === 0 ? (
+                  <div className="p-12 text-center bg-white border border-dashed border-[#d0d5dd] rounded-2xl">
+                    <p className="text-[#667085] text-sm">No form submissions yet.</p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {messages.map((msg, idx) => (
+                      <div
+                        key={msg._id || idx}
+                        className={`bg-white border rounded-xl p-4 shadow-xs flex flex-col justify-between gap-4 ${!msg.isRead ? "border-[#356df3]/50 ring-1 ring-[#356df3]/10" : "border-[#e4e7ec]"
+                          }`}
+                      >
+                        <div className="space-y-1.5 min-w-0">
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              className={`text-[10px] font-mono font-semibold px-2 py-0.5 rounded ${!msg.isRead
+                                  ? "bg-blue-50 text-[#356df3]"
+                                  : "bg-[#f2f4f7] text-[#667085]"
+                                }`}
+                            >
+                              {!msg.isRead ? "Unread" : "Read"}
+                            </span>
+                            <span className="text-[10px] font-mono text-[#667085]">
+                              {msg.createdAt ? new Date(msg.createdAt).toLocaleDateString() : ""}
+                            </span>
+                          </div>
+                          <h3 className="text-base font-bold text-[#101828] truncate">{msg.subject}</h3>
+                          <p className="text-xs font-semibold text-[#475467] truncate">
+                            {msg.name} · {msg.email}
+                          </p>
+                          <p className="text-xs text-[#667085] line-clamp-2 mt-1">{msg.message}</p>
+                        </div>
+
+                        <div className="flex items-center gap-2 pt-3 border-t border-[#f2f4f7]">
+                          <button
+                            onClick={() => openMessagePreview(msg)}
+                            className="flex-1 px-2.5 py-1.5 text-xs text-[#356df3] border border-blue-200 rounded-lg hover:bg-blue-50 flex items-center justify-center gap-1"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            <span>View</span>
+                          </button>
+                          <button
+                            onClick={() => handleDelete("messages", msg._id)}
+                            className="flex-1 px-2.5 py-1.5 text-xs text-red-600 border border-red-200 rounded-lg hover:bg-red-50 flex items-center justify-center gap-1"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                             <span>Delete</span>
@@ -748,45 +1428,167 @@ export default function AdminPage() {
                 <>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-bold font-mono text-[#344054] mb-1">Project Title</label>
+                      <label className="block text-xs font-bold font-mono text-[#344054] mb-1">Title</label>
                       <input
                         type="text"
-                        value={editingItem.title}
+                        value={editingItem.title || ""}
                         onChange={(e) => setEditingItem({ ...editingItem, title: e.target.value })}
                         required
+                        placeholder="e.g. Clash of Chats"
                         className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold font-mono text-[#344054] mb-1">Category</label>
-                      <input
-                        type="text"
-                        value={editingItem.category}
-                        onChange={(e) => setEditingItem({ ...editingItem, category: e.target.value })}
-                        required
-                        className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg"
-                      />
+                      <label className="block text-xs font-bold font-mono text-[#344054] mb-1">Img (Upload Image)</label>
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1 min-w-0 flex items-center justify-between gap-2 border border-[#d0d5dd] rounded-lg pl-3 pr-1.5 py-1 bg-white">
+                          <span className="text-xs text-[#667085] truncate">
+                            {uploadedFileName || (editingItem.image ? "Image selected" : "No file chosen")}
+                          </span>
+                          <label className="px-3 py-1.5 rounded-md bg-[#f8f9fb] hover:bg-[#f2f4f7] border border-[#d0d5dd] text-xs font-semibold text-[#344054] cursor-pointer inline-flex items-center gap-1.5 shrink-0 transition-colors">
+                            <Upload className="h-3.5 w-3.5" />
+                            <span>Upload</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (!file) return;
+                                setUploadedFileName(file.name);
+                                const reader = new FileReader();
+                                reader.onloadend = () => {
+                                  setEditingItem({ ...editingItem, image: reader.result as string });
+                                };
+                                reader.readAsDataURL(file);
+                              }}
+                            />
+                          </label>
+                        </div>
+                        {editingItem.image && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingItem({ ...editingItem, image: "" });
+                              setUploadedFileName("");
+                            }}
+                            className="p-2 text-red-600 border border-red-200 rounded-lg hover:bg-red-50 shrink-0 transition-colors"
+                            title="Remove image"
+                            aria-label="Remove image"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-bold font-mono text-[#344054] mb-1">Subtitle</label>
-                    <input
-                      type="text"
-                      value={editingItem.subtitle}
-                      onChange={(e) => setEditingItem({ ...editingItem, subtitle: e.target.value })}
-                      required
-                      className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg"
-                    />
+                  {/* Category Searchable Dropdown */}
+                  <div className="relative">
+                    <label className="block text-xs font-bold font-mono text-[#344054] mb-1">Category</label>
+                    <button
+                      type="button"
+                      onClick={() => setCategoryDropdownOpen((prev) => !prev)}
+                      className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg bg-white flex items-center justify-between text-left"
+                    >
+                      <span className={editingItem.category ? "text-[#101828]" : "text-[#98a2b3]"}>
+                        {editingItem.category || "Select category"}
+                      </span>
+                      <ChevronDown
+                        className={`h-4 w-4 text-[#667085] transition-transform ${categoryDropdownOpen ? "rotate-180" : ""
+                          }`}
+                      />
+                    </button>
+
+                    {categoryDropdownOpen && (
+                      <div className="mt-1.5 w-full bg-white border border-[#d0d5dd] rounded-xl shadow-lg p-2 z-20 relative">
+                        <div className="flex items-center gap-2 px-2.5 py-1.5 border border-[#e4e7ec] rounded-lg bg-[#f8f9fb] mb-2">
+                          <Search className="h-3.5 w-3.5 text-[#667085] shrink-0" />
+                          <input
+                            type="text"
+                            value={categorySearch}
+                            onChange={(e) => setCategorySearch(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                const trimmed = categorySearch.trim();
+                                if (!trimmed) return;
+                                const exactMatch = categoryOptions.find(
+                                  (opt) => opt.toLowerCase() === trimmed.toLowerCase()
+                                );
+                                if (exactMatch) {
+                                  setEditingItem({ ...editingItem, category: exactMatch });
+                                } else {
+                                  setCategoryOptions((prev) => [...prev, trimmed]);
+                                  setEditingItem({ ...editingItem, category: trimmed });
+                                }
+                                setCategorySearch("");
+                                setCategoryDropdownOpen(false);
+                              }
+                            }}
+                            placeholder="Search or type new category..."
+                            className="w-full bg-transparent text-xs text-[#101828] focus:outline-none"
+                          />
+                        </div>
+
+                        <div className="max-h-40 overflow-y-auto space-y-0.5">
+                          {categoryOptions
+                            .filter((opt) =>
+                              opt.toLowerCase().includes(categorySearch.trim().toLowerCase())
+                            )
+                            .map((opt) => (
+                              <button
+                                key={opt}
+                                type="button"
+                                onClick={() => {
+                                  setEditingItem({ ...editingItem, category: opt });
+                                  setCategorySearch("");
+                                  setCategoryDropdownOpen(false);
+                                }}
+                                className={`w-full text-left px-3 py-1.5 rounded-lg text-xs font-medium transition-colors flex items-center justify-between ${editingItem.category === opt
+                                    ? "bg-blue-50 text-[#356df3] font-semibold"
+                                    : "text-[#344054] hover:bg-[#f8f9fb]"
+                                  }`}
+                              >
+                                <span>{opt}</span>
+                                {editingItem.category === opt && <CheckCircle2 className="h-3.5 w-3.5" />}
+                              </button>
+                            ))}
+
+                          {categorySearch.trim() &&
+                            !categoryOptions.some(
+                              (opt) => opt.toLowerCase() === categorySearch.trim().toLowerCase()
+                            ) && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const newCat = categorySearch.trim();
+                                  setCategoryOptions((prev) => [...prev, newCat]);
+                                  setEditingItem({ ...editingItem, category: newCat });
+                                  setCategorySearch("");
+                                  setCategoryDropdownOpen(false);
+                                }}
+                                className="w-full text-left px-3 py-1.5 rounded-lg text-xs font-semibold text-[#356df3] bg-blue-50/60 hover:bg-blue-50 flex items-center gap-1.5 transition-colors"
+                              >
+                                <Plus className="h-3.5 w-3.5" />
+                                <span>Create &amp; select &quot;{categorySearch.trim()}&quot;</span>
+                              </button>
+                            )}
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold font-mono text-[#344054] mb-1">Description</label>
+                    <label className="block text-xs font-bold font-mono text-[#344054] mb-1">
+                      Description (seen below title)
+                    </label>
                     <textarea
                       rows={2}
-                      value={editingItem.description}
+                      value={editingItem.description || ""}
                       onChange={(e) => setEditingItem({ ...editingItem, description: e.target.value })}
                       required
+                      placeholder="Short description displayed below the project title..."
                       className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg"
                     />
                   </div>
@@ -795,37 +1597,138 @@ export default function AdminPage() {
                     <label className="block text-xs font-bold font-mono text-[#344054] mb-1">Problem Solved</label>
                     <textarea
                       rows={2}
-                      value={editingItem.problemSolved}
+                      value={editingItem.problemSolved || ""}
                       onChange={(e) => setEditingItem({ ...editingItem, problemSolved: e.target.value })}
                       required
+                      placeholder="What problem does this project solve?"
                       className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg"
                     />
                   </div>
 
                   <div>
                     <label className="block text-xs font-bold font-mono text-[#344054] mb-1">
-                      Key Features (One per line)
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={editingItem.features}
-                      onChange={(e) => setEditingItem({ ...editingItem, features: e.target.value })}
-                      className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg font-mono text-xs"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold font-mono text-[#344054] mb-1">
-                      Applied Technologies (Comma separated)
+                      Applied Techs (Comma separated)
                     </label>
                     <input
                       type="text"
-                      value={editingItem.technologies}
+                      value={editingItem.technologies || ""}
                       onChange={(e) => setEditingItem({ ...editingItem, technologies: e.target.value })}
                       className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg"
                       placeholder="React.js, Node.js, MongoDB"
                     />
                   </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold font-mono text-[#344054] mb-1">
+                        Live Project Link
+                      </label>
+                      <input
+                        type="url"
+                        value={editingItem.liveUrl || ""}
+                        onChange={(e) => setEditingItem({ ...editingItem, liveUrl: e.target.value })}
+                        placeholder="https://your-live-project.com"
+                        className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold font-mono text-[#344054] mb-1">
+                        GitHub Repo Link
+                      </label>
+                      <input
+                        type="url"
+                        value={editingItem.githubUrl || ""}
+                        onChange={(e) => setEditingItem({ ...editingItem, githubUrl: e.target.value })}
+                        placeholder="https://github.com/username/repo"
+                        className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Full Project Card Preview (shown after inputs are filled) */}
+                  {editingItem.title?.trim() &&
+                    editingItem.description?.trim() &&
+                    editingItem.problemSolved?.trim() && (
+                      <div className="pt-4 border-t border-[#e4e7ec]">
+                        <span className="block text-xs font-bold font-mono text-[#356df3] mb-2.5">
+                          Project Card Preview
+                        </span>
+                        <div className="max-w-sm rounded-2xl border border-[#e4e7ec] bg-white overflow-hidden shadow-xs">
+                          {editingItem.image ? (
+                            <div className="h-40 w-full bg-[#f8f9fb] border-b border-[#e4e7ec] overflow-hidden">
+                              <img
+                                src={editingItem.image}
+                                alt={editingItem.title}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
+                          ) : (
+                            <div className="h-40 w-full bg-[#f8f9fb] border-b border-[#e4e7ec] flex items-center justify-center text-xs font-mono text-[#98a2b3]">
+                              No image uploaded
+                            </div>
+                          )}
+
+                          <div className="p-4 space-y-3">
+                            <div>
+                              <div className="flex items-start justify-between gap-2">
+                                <h4 className="text-base font-bold text-[#101828] leading-snug">
+                                  {editingItem.title}
+                                </h4>
+                                <div className="flex items-center gap-2 shrink-0 text-xs">
+                                  {editingItem.githubUrl && (
+                                    <span className="font-mono text-[#667085]">GitHub</span>
+                                  )}
+                                  {editingItem.liveUrl && (
+                                    <span className="font-medium text-[#356df3]">Link ↗</span>
+                                  )}
+                                </div>
+                              </div>
+                              {editingItem.category && (
+                                <span className="inline-block mt-1 text-[10px] font-mono px-2 py-0.5 rounded bg-blue-50 text-[#356df3]">
+                                  {editingItem.category}
+                                </span>
+                              )}
+                              <p className="text-xs text-[#667085] mt-1.5 leading-normal">
+                                {editingItem.description}
+                              </p>
+                            </div>
+
+                            <div className="pt-2.5 border-t border-[#f2f4f7] space-y-2">
+                              <div>
+                                <span className="text-[11px] font-mono font-bold text-[#356df3] block mb-1">
+                                  Problem Solved:
+                                </span>
+                                <p className="text-xs text-[#475467] leading-relaxed">
+                                  {editingItem.problemSolved}
+                                </p>
+                              </div>
+
+                              {editingItem.technologies?.trim() && (
+                                <div>
+                                  <span className="text-[11px] font-mono font-bold text-[#356df3] block mb-1">
+                                    Applied Technologies:
+                                  </span>
+                                  <div className="flex flex-wrap gap-1">
+                                    {editingItem.technologies
+                                      .split(",")
+                                      .map((t: string) => t.trim())
+                                      .filter(Boolean)
+                                      .map((tech: string) => (
+                                        <span
+                                          key={tech}
+                                          className="px-2 py-0.5 rounded-md bg-[#f8f9fb] border border-[#e4e7ec] text-[10px] font-mono text-[#344054]"
+                                        >
+                                          {tech}
+                                        </span>
+                                      ))}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                 </>
               )}
 
@@ -909,51 +1812,113 @@ export default function AdminPage() {
                       className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg"
                     />
                   </div>
+
+                  {/* Experience Card Preview (shown after inputs are filled) */}
+                  {editingItem.role?.trim() &&
+                    editingItem.organization?.trim() &&
+                    editingItem.period?.trim() && (
+                      <div className="pt-4 border-t border-[#e4e7ec]">
+                        <span className="block text-xs font-bold font-mono text-[#356df3] mb-2.5">
+                          Experience Card Preview
+                        </span>
+                        <div className="rounded-2xl border border-[#e4e7ec] bg-white p-5 shadow-xs">
+                          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 pb-4 border-b border-[#f2f4f7]">
+                            <div>
+                              <h4 className="text-lg font-bold text-[#101828] tracking-tight">
+                                {editingItem.role}
+                              </h4>
+                              <p className="text-xs font-semibold text-[#101828] mt-1">
+                                {editingItem.organization}
+                              </p>
+                            </div>
+                            <span className="text-xs font-mono font-medium text-[#475467] bg-[#f8f9fb] px-2.5 py-1 rounded-md border border-[#e4e7ec] self-start">
+                              {editingItem.period}
+                            </span>
+                          </div>
+
+                          {editingItem.responsibilities?.trim() && (
+                            <div className="mt-4">
+                              <h5 className="text-xs font-bold text-black mb-2">
+                                Key Responsibilities &amp; Deliverables
+                              </h5>
+                              <ul className="space-y-2">
+                                {editingItem.responsibilities
+                                  .split("\n")
+                                  .map((r: string) => r.trim())
+                                  .filter(Boolean)
+                                  .map((resp: string, i: number) => (
+                                    <li key={i} className="flex items-start gap-2 text-xs text-[#344054] leading-relaxed">
+                                      <CheckCircle2 className="h-3.5 w-3.5 text-[#356df3] shrink-0 mt-0.5" />
+                                      <span>{resp}</span>
+                                    </li>
+                                  ))}
+                              </ul>
+                            </div>
+                          )}
+
+                          {editingItem.technologies?.trim() && (
+                            <div className="mt-4 pt-4 border-t border-[#f2f4f7] flex flex-wrap items-center gap-1.5">
+                              <span className="text-xs font-mono text-black mr-1">Technologies:</span>
+                              {editingItem.technologies
+                                .split(",")
+                                .map((t: string) => t.trim())
+                                .filter(Boolean)
+                                .map((tech: string) => (
+                                  <span
+                                    key={tech}
+                                    className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#f8f9fb] text-[#344054] border border-[#e4e7ec]"
+                                  >
+                                    {tech}
+                                  </span>
+                                ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
                 </>
               )}
 
               {modalType === "academics" && (
                 <>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-bold font-mono text-[#344054] mb-1">Qualification</label>
-                      <input
-                        type="text"
-                        value={editingItem.qualification}
-                        onChange={(e) => setEditingItem({ ...editingItem, qualification: e.target.value })}
-                        required
-                        className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold font-mono text-[#344054] mb-1">Institution</label>
-                      <input
-                        type="text"
-                        value={editingItem.institution}
-                        onChange={(e) => setEditingItem({ ...editingItem, institution: e.target.value })}
-                        required
-                        className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg"
-                      />
-                    </div>
+                  <div>
+                    <label className="block text-xs font-bold font-mono text-[#344054] mb-1">
+                      Title (Degree Name)
+                    </label>
+                    <input
+                      type="text"
+                      value={editingItem.qualification || ""}
+                      onChange={(e) => setEditingItem({ ...editingItem, qualification: e.target.value })}
+                      required
+                      placeholder="e.g. B.Sc. Computer Science"
+                      className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg"
+                    />
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-bold font-mono text-[#344054] mb-1">Duration</label>
+                      <label className="block text-xs font-bold font-mono text-[#344054] mb-1">
+                        Institute Name
+                      </label>
                       <input
                         type="text"
-                        value={editingItem.duration}
-                        onChange={(e) => setEditingItem({ ...editingItem, duration: e.target.value })}
+                        value={editingItem.institution || ""}
+                        onChange={(e) => setEditingItem({ ...editingItem, institution: e.target.value })}
                         required
+                        placeholder="e.g. Mumbai University"
                         className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold font-mono text-[#344054] mb-1">Status</label>
+                      <label className="block text-xs font-bold font-mono text-[#344054] mb-1">
+                        Timeline
+                      </label>
                       <input
                         type="text"
-                        value={editingItem.status}
-                        onChange={(e) => setEditingItem({ ...editingItem, status: e.target.value })}
+                        value={editingItem.duration || ""}
+                        onChange={(e) => setEditingItem({ ...editingItem, duration: e.target.value })}
+                        required
+                        placeholder="e.g. 2024 – 2027"
                         className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg"
                       />
                     </div>
@@ -961,53 +1926,157 @@ export default function AdminPage() {
 
                   <div>
                     <label className="block text-xs font-bold font-mono text-[#344054] mb-1">
-                      Relevant Subjects / Competencies (Comma separated)
+                      Description
                     </label>
                     <textarea
-                      rows={3}
-                      value={editingItem.relevantSubjects}
-                      onChange={(e) => setEditingItem({ ...editingItem, relevantSubjects: e.target.value })}
+                      rows={2}
+                      value={editingItem.description || ""}
+                      onChange={(e) => setEditingItem({ ...editingItem, description: e.target.value })}
+                      placeholder="Brief overview of your degree, specialization, or focus..."
                       className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg"
                     />
                   </div>
+
+                  <div>
+                    <label className="block text-xs font-bold font-mono text-[#344054] mb-1">
+                      Relevance (Comma separated)
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={editingItem.relevantSubjects || ""}
+                      onChange={(e) => setEditingItem({ ...editingItem, relevantSubjects: e.target.value })}
+                      placeholder="e.g. Data Structures & Algorithms, DBMS (SQL), Operating Systems"
+                      className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg"
+                    />
+                  </div>
+
+                  {/* Academic Card Preview (shown after inputs are filled) */}
+                  {editingItem.qualification?.trim() &&
+                    editingItem.institution?.trim() &&
+                    editingItem.duration?.trim() && (
+                      <div className="pt-4 border-t border-[#e4e7ec]">
+                        <span className="block text-xs font-bold font-mono text-[#356df3] mb-2.5">
+                          Academic Card Preview
+                        </span>
+                        <div className="rounded-2xl border border-[#e4e7ec] bg-[#f8f9fb] p-5">
+                          <h4 className="text-lg font-bold text-[#101828] tracking-tight">
+                            {editingItem.qualification}
+                          </h4>
+
+                          <div className="flex items-center gap-2 mt-1.5 text-sm font-medium text-[#475467]">
+                            <GraduationCap className="h-4 w-4 text-[#667085]" />
+                            <span>{editingItem.institution}</span>
+                          </div>
+
+                          <div className="flex items-center gap-1.5 mt-2 text-xs font-mono text-[#667085]">
+                            <Calendar className="h-3.5 w-3.5 text-[#356df3]" />
+                            <span>{editingItem.duration}</span>
+                          </div>
+
+                          {editingItem.description?.trim() && (
+                            <p className="mt-3 text-xs text-[#475467] leading-relaxed">
+                              {editingItem.description}
+                            </p>
+                          )}
+
+                          {editingItem.relevantSubjects?.trim() && (
+                            <div className="mt-4 pt-4 border-t border-[#e4e7ec]">
+                              <h5 className="text-xs font-bold text-[#667085] mb-2.5 flex items-center gap-1.5">
+                                <BookOpen className="h-3.5 w-3.5 text-[#356df3]" />
+                                Relevant Coursework &amp; Competencies
+                              </h5>
+                              <div className="flex flex-wrap gap-1.5">
+                                {editingItem.relevantSubjects
+                                  .split(",")
+                                  .map((s: string) => s.trim())
+                                  .filter(Boolean)
+                                  .map((subject: string) => (
+                                    <span
+                                      key={subject}
+                                      className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-white text-[#344054] border border-[#e4e7ec]"
+                                    >
+                                      {subject}
+                                    </span>
+                                  ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
                 </>
               )}
 
               {modalType === "skills" && (
                 <>
                   <div>
-                    <label className="block text-xs font-bold font-mono text-[#344054] mb-1">Skill Category</label>
+                    <label className="block text-xs font-bold font-mono text-[#344054] mb-1">
+                      Logo
+                    </label>
                     <input
                       type="text"
-                      value={editingItem.category}
-                      onChange={(e) => setEditingItem({ ...editingItem, category: e.target.value })}
+                      value={editingItem.logo || ""}
+                      onChange={(e) => setEditingItem({ ...editingItem, logo: e.target.value })}
                       required
+                      placeholder="e.g. HTML, React, Python, Docker"
                       className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg"
                     />
+                    {editingItem.logo && (
+                      <p className="text-xs font-mono text-[#356df3] mt-1.5">
+                        Logo Name: {editingItem.logo}
+                      </p>
+                    )}
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold font-mono text-[#344054] mb-1">Description</label>
+                    <label className="block text-xs font-bold font-mono text-[#344054] mb-1">
+                      Name
+                    </label>
                     <input
                       type="text"
-                      value={editingItem.description}
-                      onChange={(e) => setEditingItem({ ...editingItem, description: e.target.value })}
+                      value={editingItem.name || ""}
+                      onChange={(e) => setEditingItem({ ...editingItem, name: e.target.value })}
+                      required
+                      placeholder="e.g. HTML"
                       className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg"
                     />
                   </div>
 
                   <div>
                     <label className="block text-xs font-bold font-mono text-[#344054] mb-1">
-                      Skills (Comma separated)
+                      Level
                     </label>
-                    <textarea
-                      rows={3}
-                      value={editingItem.skills}
-                      onChange={(e) => setEditingItem({ ...editingItem, skills: e.target.value })}
+                    <select
+                      value={editingItem.level || "Basic"}
+                      onChange={(e) => setEditingItem({ ...editingItem, level: e.target.value })}
                       required
-                      className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg"
-                    />
+                      className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg bg-white"
+                    >
+                      <option value="Basic">Basic</option>
+                      <option value="Intermediate">Intermediate</option>
+                      <option value="Advanced">Advanced</option>
+                    </select>
                   </div>
+
+                  {/* Skill Card Preview (shown after inputs are filled) */}
+                  {editingItem.logo?.trim() && editingItem.name?.trim() && (
+                    <div className="pt-4 border-t border-[#e4e7ec]">
+                      <span className="block text-xs font-bold font-mono text-[#356df3] mb-2.5">
+                        Skill Card Preview
+                      </span>
+                      <div className="w-40 p-4 bg-white border border-[#e4e7ec] rounded-2xl shadow-2xs flex flex-col items-center justify-center text-center gap-2">
+                        <div className="h-14 w-14 rounded-2xl bg-[#f8f9fb] border border-[#e4e7ec] flex items-center justify-center shrink-0 mb-1">
+                          <SkillIcon logoKey={editingItem.logo} name={editingItem.name} />
+                        </div>
+                        <h4 className="text-sm font-bold text-[#101828] tracking-tight">
+                          {editingItem.name}
+                        </h4>
+                        <span className="text-[11px] font-mono text-[#667085]">
+                          ({editingItem.level === "Advanced" ? "advance" : (editingItem.level || "Basic").toLowerCase()})
+                        </span>
+                      </div>
+                    </div>
+                  )}
                 </>
               )}
 
@@ -1031,6 +2100,344 @@ export default function AdminPage() {
           </div>
         </div>
       )}
+
+      {/* Project Preview Modal */}
+      {previewProject && (
+        <div
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setPreviewProject(null)}
+        >
+          <div
+            className="bg-white border border-[#e4e7ec] rounded-2xl shadow-xl w-full max-w-md overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#e4e7ec]">
+              <span className="text-xs font-bold font-mono text-[#356df3]">Project Preview</span>
+              <button
+                onClick={() => setPreviewProject(null)}
+                className="p-1 text-[#667085] hover:text-[#101828] rounded-md"
+                aria-label="Close preview"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {previewProject.image ? (
+              <div className="h-44 w-full bg-[#f8f9fb] border-b border-[#e4e7ec] overflow-hidden">
+                <img
+                  src={previewProject.image}
+                  alt={previewProject.title}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            ) : (
+              <div className="h-44 w-full bg-[#f8f9fb] border-b border-[#e4e7ec] flex items-center justify-center text-xs font-mono text-[#98a2b3]">
+                No image uploaded
+              </div>
+            )}
+
+            <div className="p-5 space-y-3.5">
+              <div>
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="text-lg font-bold text-[#101828] leading-snug">
+                    {previewProject.title}
+                  </h3>
+                  <div className="flex items-center gap-2 shrink-0 text-xs">
+                    {previewProject.githubUrl && (
+                      <a
+                        href={previewProject.githubUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-mono text-[#667085] hover:text-[#101828] hover:underline"
+                      >
+                        GitHub
+                      </a>
+                    )}
+                    {previewProject.liveUrl && (
+                      <a
+                        href={previewProject.liveUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-medium text-[#356df3] hover:underline"
+                      >
+                        Link ↗
+                      </a>
+                    )}
+                  </div>
+                </div>
+
+                {previewProject.category && (
+                  <span className="inline-block mt-1 text-[10px] font-mono px-2 py-0.5 rounded bg-blue-50 text-[#356df3]">
+                    {previewProject.category}
+                  </span>
+                )}
+
+                <p className="text-xs text-[#667085] mt-2 leading-normal">
+                  {previewProject.description || previewProject.subtitle}
+                </p>
+              </div>
+
+              {previewProject.problemSolved && (
+                <div className="pt-3 border-t border-[#f2f4f7]">
+                  <span className="text-[11px] font-mono font-bold text-[#356df3] block mb-1">
+                    Problem Solved:
+                  </span>
+                  <p className="text-xs text-[#475467] leading-relaxed">
+                    {previewProject.problemSolved}
+                  </p>
+                </div>
+              )}
+
+              {previewProject.technologies && previewProject.technologies.length > 0 && (
+                <div className="pt-2 border-t border-[#f2f4f7]">
+                  <span className="text-[11px] font-mono font-bold text-[#356df3] block mb-1.5">
+                    Applied Technologies:
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {previewProject.technologies.map((tech: string) => (
+                      <span
+                        key={tech}
+                        className="px-2 py-0.5 rounded-md bg-[#f8f9fb] border border-[#e4e7ec] text-[10px] font-mono text-[#344054]"
+                      >
+                        {tech}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Academic Preview Modal */}
+      {previewAcademic && (
+        <div
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setPreviewAcademic(null)}
+        >
+          <div
+            className="bg-white border border-[#e4e7ec] rounded-2xl shadow-xl w-full max-w-md overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#e4e7ec]">
+              <span className="text-xs font-bold font-mono text-[#356df3]">Academic Preview</span>
+              <button
+                onClick={() => setPreviewAcademic(null)}
+                className="p-1 text-[#667085] hover:text-[#101828] rounded-md"
+                aria-label="Close preview"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="p-6 bg-[#f8f9fb]">
+              <h3 className="text-xl font-bold text-[#101828] tracking-tight">
+                {previewAcademic.qualification}
+              </h3>
+
+              <div className="flex items-center gap-2 mt-1.5 text-sm font-medium text-[#475467]">
+                <GraduationCap className="h-4 w-4 text-[#667085]" />
+                <span>{previewAcademic.institution}</span>
+              </div>
+
+              <div className="flex items-center gap-1.5 mt-2 text-xs font-mono text-[#667085]">
+                <Calendar className="h-3.5 w-3.5 text-[#356df3]" />
+                <span>{previewAcademic.duration}</span>
+              </div>
+
+              {previewAcademic.description && (
+                <p className="mt-3 text-sm text-[#475467] leading-relaxed">
+                  {previewAcademic.description}
+                </p>
+              )}
+
+              {previewAcademic.relevantSubjects && previewAcademic.relevantSubjects.length > 0 && (
+                <div className="mt-5 pt-4 border-t border-[#e4e7ec]">
+                  <h4 className="text-xs font-bold text-[#667085] mb-3 flex items-center gap-1.5">
+                    <BookOpen className="h-3.5 w-3.5 text-[#356df3]" />
+                    Relevant Coursework &amp; Competencies
+                  </h4>
+                  <div className="flex flex-wrap gap-2">
+                    {previewAcademic.relevantSubjects.map((subject: string) => (
+                      <span
+                        key={subject}
+                        className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-white text-[#344054] border border-[#e4e7ec]"
+                      >
+                        {subject}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Skill Preview Modal */}
+      {previewSkill && (
+        <div
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setPreviewSkill(null)}
+        >
+          <div
+            className="bg-white border border-[#e4e7ec] rounded-2xl shadow-xl w-full max-w-xs overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#e4e7ec]">
+              <span className="text-xs font-bold font-mono text-[#356df3]">Skill Preview</span>
+              <button
+                onClick={() => setPreviewSkill(null)}
+                className="p-1 text-[#667085] hover:text-[#101828] rounded-md"
+                aria-label="Close preview"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="p-8 bg-[#f8f9fb] flex items-center justify-center">
+              <div className="w-44 p-5 bg-white border border-[#e4e7ec] rounded-2xl shadow-xs flex flex-col items-center justify-center text-center gap-2">
+                <div className="h-14 w-14 rounded-2xl bg-[#f8f9fb] border border-[#e4e7ec] flex items-center justify-center shrink-0 mb-1">
+                  <SkillIcon logoKey={previewSkill.logo || previewSkill.name} name={previewSkill.name} />
+                </div>
+                <h3 className="text-base font-bold text-[#101828] tracking-tight">
+                  {previewSkill.name}
+                </h3>
+                <span className="text-xs font-mono text-[#667085]">
+                  ({previewSkill.level === "Advanced" ? "advance" : (previewSkill.level || "Basic").toLowerCase()})
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Experience Preview Modal */}
+      {previewExperience && (
+        <div
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setPreviewExperience(null)}
+        >
+          <div
+            className="bg-white border border-[#e4e7ec] rounded-2xl shadow-xl w-full max-w-lg overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#e4e7ec]">
+              <span className="text-xs font-bold font-mono text-[#356df3]">Experience Preview</span>
+              <button
+                onClick={() => setPreviewExperience(null)}
+                className="p-1 text-[#667085] hover:text-[#101828] rounded-md"
+                aria-label="Close preview"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="p-6 bg-white">
+              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 pb-4 border-b border-[#f2f4f7]">
+                <div>
+                  <h3 className="text-xl font-bold text-[#101828] tracking-tight">
+                    {previewExperience.role}
+                  </h3>
+                  <p className="text-sm font-semibold text-[#101828] mt-1">
+                    {previewExperience.organization}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-1.5 text-xs font-mono font-medium text-[#475467] bg-[#f8f9fb] px-3 py-1.5 rounded-md border border-[#e4e7ec] self-start">
+                  <span>{previewExperience.period}</span>
+                </div>
+              </div>
+
+              {previewExperience.responsibilities && previewExperience.responsibilities.length > 0 && (
+                <div className="mt-4">
+                  <h4 className="text-xs font-bold text-black mb-3">
+                    Key Responsibilities &amp; Deliverables
+                  </h4>
+                  <ul className="space-y-2">
+                    {previewExperience.responsibilities.map((resp: string, rIdx: number) => (
+                      <li key={rIdx} className="flex items-start gap-2.5 text-sm text-[#344054] leading-relaxed">
+                        <CheckCircle2 className="h-4 w-4 text-[#356df3] shrink-0 mt-0.5" />
+                        <span>{resp}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {previewExperience.technologies && previewExperience.technologies.length > 0 && (
+                <div className="mt-5 pt-4 border-t border-[#f2f4f7] flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-mono text-black mr-1">Technologies:</span>
+                  {previewExperience.technologies.map((tech: string) => (
+                    <span
+                      key={tech}
+                      className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-[#f8f9fb] text-[#344054] border border-[#e4e7ec]"
+                    >
+                      {tech}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Message Detail Modal */}
+      {previewMessage && (
+        <div
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setPreviewMessage(null)}
+        >
+          <div
+            className="bg-white border border-[#e4e7ec] rounded-2xl shadow-xl w-full max-w-lg overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#e4e7ec]">
+              <span className="text-xs font-bold font-mono text-[#356df3]">Form Submission Details</span>
+              <button
+                onClick={() => setPreviewMessage(null)}
+                className="p-1 text-[#667085] hover:text-[#101828] rounded-md"
+                aria-label="Close message preview"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <div className="pb-3 border-b border-[#f2f4f7]">
+                <h3 className="text-lg font-bold text-[#101828]">{previewMessage.subject}</h3>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5 text-xs text-[#475467]">
+                  <span className="font-semibold text-[#101828]">{previewMessage.name}</span>
+                  <span>·</span>
+                  <a href={`mailto:${previewMessage.email}`} className="text-[#356df3] hover:underline">
+                    {previewMessage.email}
+                  </a>
+                  {previewMessage.createdAt && (
+                    <>
+                      <span>·</span>
+                      <span className="font-mono text-[#667085]">
+                        {new Date(previewMessage.createdAt).toLocaleString()}
+                      </span>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <span className="text-[11px] font-mono font-bold text-[#667085] block mb-1.5">
+                  Message
+                </span>
+                <p className="text-sm text-[#344054] whitespace-pre-wrap leading-relaxed bg-[#f8f9fb] p-4 rounded-xl border border-[#e4e7ec]">
+                  {previewMessage.message}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
+

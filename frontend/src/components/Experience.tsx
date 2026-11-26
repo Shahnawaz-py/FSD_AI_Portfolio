@@ -15,73 +15,35 @@ interface ExperienceItem {
   technologies: string[];
 }
 
-const DEFAULT_EXPERIENCE: ExperienceItem[] = [
-  {
-    id: "exp-1",
-    role: "SDE Intern",
-    organization: "Nexcore Alliance",
-    period: "Sep 2026 – Present",
-    location: "Remote / Hybrid",
-    workMode: "Internship",
-    responsibilities: [
-      "Developing and maintaining full-stack application features using React.js, Node.js, Express.js, and MongoDB.",
-      "Building and testing modular RESTful API endpoints with structured request validation and consistent error responses.",
-      "Collaborating with senior engineers on database schema design, indexing strategies, and component reusability.",
-      "Participating in agile sprint planning, daily developer syncs, and peer code reviews to maintain code quality.",
-    ],
-    technologies: ["React.js", "Node.js", "Express.js", "MongoDB", "REST APIs", "Git"],
-  },
-  {
-    id: "exp-2",
-    role: "Technical Coordinator",
-    organization: "College Technical Committee",
-    period: "Feb 2027 – April 2027",
-    location: "On-Campus",
-    workMode: "College Initiative",
-    responsibilities: [
-      "Led the technical planning and execution for college tech symposiums, hackathons, and departmental workshops.",
-      "Built and managed event registration portals, schedule tracking, and live announcements.",
-      "Coordinated computer lab network infrastructure, judging platforms, and technical troubleshooting across coding events.",
-      "Mentored junior students and collaborated with faculty advisors to ensure smooth technical event operations.",
-    ],
-    technologies: ["Technical Leadership", "Web Portals", "Event Infrastructure", "Team Coordination", "Problem-Solving"],
-  },
-  {
-    id: "exp-3",
-    role: "Freelance Software Developer",
-    organization: "Self Employed",
-    period: "Feb 2027 – Present",
-    location: "Remote",
-    workMode: "Client Projects",
-    responsibilities: [
-      "Architected and delivered custom full-stack web applications for small businesses and independent clients.",
-      "Built dynamic product catalogs with variant pricing, shopping carts, and test-mode payment gateway integration (Razorpay).",
-      "Implemented secure authentication and session management using MongoDB and JWT tokens.",
-      "Handled project communication, requirements gathering, responsive UI development, and deployment handoff.",
-    ],
-    technologies: ["Next.js", "React.js", "JavaScript", "Node.js", "MongoDB", "Tailwind CSS"],
-  },
-];
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
 export default function Experience() {
-  const [items, setItems] = useState<ExperienceItem[]>(DEFAULT_EXPERIENCE);
+  const [items, setItems] = useState<ExperienceItem[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("http://localhost:5000/api/experience")
+    fetch(`${API_BASE}/experience`)
       .then((res) => {
         if (res.ok) return res.json();
-        throw new Error("Offline");
+        throw new Error("Failed to load experience");
       })
       .then((data) => {
-        if (Array.isArray(data) && data.length > 0) {
+        if (Array.isArray(data)) {
           setItems(data);
+        } else {
+          setItems([]);
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        setItems([]);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   }, []);
 
   return (
-    <section id="experience" className="relative py-20 lg:py-28 bg-[#f8f9fb] border-t border-[#e4e7ec]">
+    <section id="experience" className="relative py-20 lg:py-28 bg-[#e4e7ec]">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="max-w-2xl mb-12 sm:mb-16">
@@ -94,6 +56,15 @@ export default function Experience() {
         </div>
 
         {/* Experience Timeline */}
+        {loading ? (
+          <div className="py-12 text-center text-sm text-[#667085] bg-white border border-[#e4e7ec] rounded-2xl">
+            Loading experience...
+          </div>
+        ) : items.length === 0 ? (
+          <div className="py-12 text-center text-sm text-[#667085] bg-white border border-[#e4e7ec] rounded-2xl">
+            No Exp added yet
+          </div>
+        ) : (
         <div className="relative border-l border-[#d0d5dd] ml-3 sm:ml-6 pl-6 sm:pl-10 space-y-10 sm:space-y-12">
           {items.map((exp, idx) => (
             <div key={exp._id || exp.id || idx} className="relative group">
@@ -156,6 +127,7 @@ export default function Experience() {
             </div>
           ))}
         </div>
+        )}
       </div>
     </section>
   );

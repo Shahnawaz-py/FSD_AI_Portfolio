@@ -42,7 +42,7 @@ export async function POST(req: Request) {
   };
 
   return (
-    <section id="hero" className="relative pt-36 pb-20 lg:pt-44 lg:pb-28 bg-[#f8f9fb]">
+    <section id="hero" className="relative pt-36 pb-20 lg:pt-44 lg:pb-28 bg-[#e4e7ec]">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
           {/* Left Column: Editorial Headline, Paragraph, CTAs & Technical Line */}

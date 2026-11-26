@@ -1,10 +1,79 @@
 "use client";
 
-import { CheckCircle2 } from "lucide-react";
+import { useState, useEffect } from "react";
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
+
+interface SummaryItem {
+  label: string;
+  value: string;
+}
+
+interface AboutData {
+  eyebrow: string;
+  headline: string;
+  paragraphs: string[];
+  summaryTitle: string;
+  summaryItems: SummaryItem[];
+}
+
+const DEFAULT_ABOUT: AboutData = {
+  eyebrow: "About Me",
+  headline: "More Than Just A Coder",
+  paragraphs: [
+    "I am a Computer Science undergraduate and software developer focused on building applications that combine sound architectural engineering with intuitive user experiences.",
+    "My background spans full-stack web development, client projects, independent software tools, and data analytics pipelines.",
+    "I enjoy understanding how complex systems function end-to-end, solving real-world development challenges, and delivering reliable, user-friendly software.",
+    "My core engineering focus centers on backend systems, scalable web architectures, and practical AI application integration.",
+  ],
+  summaryTitle: "About Me Summary",
+  summaryItems: [
+    { label: "Primary Focus", value: "Scalable AI Powered Web Applications" },
+    { label: "Recent Experience", value: "SDE Intern & Freelancer" },
+    { label: "Core Stack", value: "JavaScript, TypeScript, Python & PostgreSQL" },
+    { label: "Academic Background", value: "Bachelor's in Computer Science (2024 – 2027)" },
+    { label: "Projects Deployed", value: "10+ Production & Side Projects" },
+    { label: "Work Availability", value: "Immediate Start (Remote & Relocation)" },
+    { label: "Location", value: "Mumbai, India" },
+    { label: "Target Opportunities", value: "Full-Time Software Engineering Roles" },
+  ],
+};
 
 export default function About() {
+  const [about, setAbout] = useState<AboutData>(DEFAULT_ABOUT);
+
+  useEffect(() => {
+    fetch(`${API_BASE}/about`)
+      .then((res) => {
+        if (res.ok) return res.json();
+        throw new Error("Offline");
+      })
+      .then((data) => {
+        if (data) {
+          setAbout({
+            ...DEFAULT_ABOUT,
+            paragraphs:
+              Array.isArray(data.paragraphs) && data.paragraphs.length > 0
+                ? data.paragraphs
+                : DEFAULT_ABOUT.paragraphs,
+            summaryItems:
+              Array.isArray(data.summaryItems) && data.summaryItems.length > 0
+                ? data.summaryItems
+                : DEFAULT_ABOUT.summaryItems,
+          });
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  // Group summaryItems into pairs for 2-column rows
+  const rows: SummaryItem[][] = [];
+  for (let i = 0; i < about.summaryItems.length; i += 2) {
+    rows.push(about.summaryItems.slice(i, i + 2));
+  }
+
   return (
-    <section id="about" className="relative py-20 lg:py-28 bg-white border-t border-[#e4e7ec]">
+    <section id="about" className="relative py-20 lg:py-28 bg-[#e4e7ec]">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Two-Column Grid with Top-Aligned Right Summary */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
@@ -20,18 +89,11 @@ export default function About() {
             </div>
 
             <div className="space-y-5 text-base sm:text-lg text-[#344054] leading-relaxed">
-              <p className="leading-relaxed">
-                I am a Computer Science undergraduate and software developer focused on building applications that combine sound architectural engineering with intuitive user experiences.
-              </p>
-              <p className="leading-relaxed">
-                My background spans full-stack web development, client projects, independent software tools, and data analytics pipelines.
-              </p>
-              <p className="leading-relaxed">
-                I enjoy understanding how complex systems function end-to-end, solving real-world development challenges, and delivering reliable, user-friendly software.
-              </p>
-              <p className="leading-relaxed">
-                My core engineering focus centers on backend systems, scalable web architectures, and practical AI application integration.
-              </p>
+              {about.paragraphs.map((para, idx) => (
+                <p key={idx} className="leading-relaxed">
+                  {para}
+                </p>
+              ))}
             </div>
           </div>
 
@@ -49,90 +111,23 @@ export default function About() {
 
               {/* 2x4 Specification Key-Value Grid */}
               <div className="divide-y divide-[#f2f4f7]">
-                {/* Row 1: Focus & Current Position */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#f2f4f7]">
-                  <div className="p-4 sm:p-5">
-                    <span className="text-xs sm:text-[13px] font-mono font-bold text-black block">
-                      Primary Focus
-                    </span>
-                    <span className="text-sm sm:text-[15px] font-medium text-[#344054] mt-1.5 leading-snug block">
-                      Scalable AI Powered Web Applications
-                    </span>
+                {rows.map((pair, rIdx) => (
+                  <div
+                    key={rIdx}
+                    className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#f2f4f7]"
+                  >
+                    {pair.map((item, cIdx) => (
+                      <div key={cIdx} className="p-4 sm:p-5">
+                        <span className="text-xs sm:text-[13px] font-mono font-bold text-black block">
+                          {item.label}
+                        </span>
+                        <span className="text-sm sm:text-[15px] font-medium text-[#344054] mt-1.5 leading-snug block">
+                          {item.value}
+                        </span>
+                      </div>
+                    ))}
                   </div>
-
-                  <div className="p-4 sm:p-5">
-                    <span className="text-xs sm:text-[13px] font-mono font-bold text-black block">
-                      Recent Experience
-                    </span>
-                    <span className="text-sm sm:text-[15px] font-medium text-[#344054] mt-1.5 leading-snug block">
-                      SDE Intern &amp; Freelancer
-                    </span>
-                  </div>
-                </div>
-
-                {/* Row 2: Core Stack & Education */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#f2f4f7]">
-                  <div className="p-4 sm:p-5">
-                    <span className="text-xs sm:text-[13px] font-mono font-bold text-black block">
-                      Core Stack
-                    </span>
-                    <span className="text-sm sm:text-[15px] font-medium text-[#344054] mt-1.5 leading-snug block">
-                      JavaScript, TypeScript, Python &amp; PostgreSQL
-                    </span>
-                  </div>
-
-                  <div className="p-4 sm:p-5">
-                    <span className="text-xs sm:text-[13px] font-mono font-bold text-black block">
-                      Academic Background
-                    </span>
-                    <span className="text-sm sm:text-[15px] font-medium text-[#344054] mt-1.5 leading-snug block">
-                      Bachelor&apos;s in Computer Science (2024 – 2027)
-                    </span>
-                  </div>
-                </div>
-
-                {/* Row 3: Current Exploration & Work Availability */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#f2f4f7]">
-                  <div className="p-4 sm:p-5">
-                    <span className="text-xs sm:text-[13px] font-mono font-bold text-black block">
-                      Projects Deployed
-                    </span>
-                    <span className="text-sm sm:text-[15px] font-medium text-[#344054] mt-1.5 leading-snug block">
-                      10+ Production &amp; Side Projects
-                    </span>
-                  </div>
-
-                  <div className="p-4 sm:p-5">
-                    <span className="text-xs sm:text-[13px] font-mono font-bold text-black block">
-                      Work Availability
-                    </span>
-                    <span className="text-sm sm:text-[15px] font-medium text-[#344054] mt-1.5 leading-snug block">
-                      Immediate Start (Remote &amp; Relocation)
-                    </span>
-                  </div>
-                </div>
-
-                {/* Row 4: Location & Target Opportunities */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#f2f4f7]">
-                  <div className="p-4 sm:p-5">
-                    <span className="text-xs sm:text-[13px] font-mono font-bold text-black block">
-                      Location
-                    </span>
-                    <span className="text-sm sm:text-[15px] font-medium text-[#344054] mt-1.5 leading-snug block">
-                      Mumbai, India
-                    </span>
-                  </div>
-
-                  <div className="p-4 sm:p-5">
-                    <span className="text-xs sm:text-[13px] font-mono font-bold text-black block">
-                      Target Opportunities
-                    </span>
-                    <span className="text-sm sm:text-[15px] font-medium text-[#344054] mt-1.5 leading-snug block">
-                      Full-Time Software Engineering Roles
-                    </span>
-                  </div>
-                </div>
-
+                ))}
               </div>
             </div>
           </div>

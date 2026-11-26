@@ -32,6 +32,7 @@ export default function Contact() {
   });
 
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+  const [submitError, setSubmitError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
@@ -77,25 +78,33 @@ export default function Contact() {
     return Object.keys(errors).length === 0;
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitError("");
 
     if (!validateForm()) return;
 
     setIsSubmitting(true);
+    const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
-    setTimeout(() => {
-      setIsSubmitting(false);
+    try {
+      const res = await fetch(`${apiBase}/messages`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.message || "Failed to send message.");
+      }
+
       setIsSuccess(true);
-
-      const mailtoUrl = `mailto:${PERSONAL_INFO.email}?subject=${encodeURIComponent(
-        `[Portfolio] ${formData.subject}`
-      )}&body=${encodeURIComponent(
-        `Name: ${formData.name}\nEmail: ${formData.email}\n\nMessage:\n${formData.message}`
-      )}`;
-
-      window.location.href = mailtoUrl;
-    }, 800);
+    } catch (err: any) {
+      setSubmitError(err.message || "Could not send message. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const contactButtons = [
@@ -138,7 +147,7 @@ export default function Contact() {
   ];
 
   return (
-    <section id="contact" className="relative py-20 lg:py-28 bg-[#f8f9fb] border-t border-[#e4e7ec]">
+    <section id="contact" className="relative py-20 lg:py-28 bg-[#e4e7ec]">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Same-Line Row: Left Content & Right 4 Round Buttons */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
@@ -244,9 +253,9 @@ export default function Contact() {
                 <div className="h-12 w-12 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 mb-3">
                   <CheckCircle2 className="h-6 w-6" />
                 </div>
-                <h4 className="text-lg font-bold text-[#101828]">Message Dispatched</h4>
+                <h4 className="text-lg font-bold text-[#101828]">Message Sent</h4>
                 <p className="mt-1 text-xs text-[#475467] max-w-sm leading-relaxed">
-                  Thank you for reaching out. A direct email draft has been generated. I will respond to your inquiry shortly.
+                  Thank you for reaching out. Your message has been received and I will respond to your inquiry shortly.
                 </p>
                 <button
                   onClick={() => {
@@ -348,6 +357,12 @@ export default function Contact() {
                 </div>
 
                 {/* Action Buttons */}
+                {submitError && (
+                  <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-xs text-red-600 flex items-center gap-1.5">
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                    <span>{submitError}</span>
+                  </div>
+                )}
                 <div className="pt-2 flex items-center justify-end gap-3">
                   <button
                     type="button"

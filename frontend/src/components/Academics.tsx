@@ -8,6 +8,7 @@ interface AcademicItem {
   qualification: string;
   institution: string;
   duration: string;
+  description?: string;
   status?: string;
   relevantSubjects: string[];
 }
@@ -59,7 +60,7 @@ export default function Academics() {
   }, []);
 
   return (
-    <section id="academics" className="relative py-20 lg:py-28 bg-white border-t border-[#e4e7ec]">
+    <section id="academics" className="relative py-20 lg:py-28 bg-[#e4e7ec]">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="max-w-2xl mb-12 sm:mb-16">
@@ -79,22 +80,29 @@ export default function Academics() {
               className="editorial-card editorial-card-hover p-6 sm:p-8 flex flex-col justify-between bg-[#f8f9fb] border border-[#e4e7ec]"
             >
               <div>
-                {/* Header Badge & Date */}
-                <div className="flex items-center justify-between gap-2 mb-4">
-                  <span className="flex items-center gap-1.5 text-xs font-mono text-[#667085]">
-                    <Calendar className="h-3.5 w-3.5 text-[#356df3]" />
-                    {acad.duration}
-                  </span>
-                </div>
-
                 {/* Qualification Title */}
                 <h3 className="text-xl sm:text-2xl font-bold text-[#101828] tracking-tight">
                   {acad.qualification}
                 </h3>
-                <div className="flex items-center gap-2 mt-1 text-sm font-medium text-[#475467]">
+
+                {/* Institution */}
+                <div className="flex items-center gap-2 mt-1.5 text-sm font-medium text-[#475467]">
                   <GraduationCap className="h-4 w-4 text-[#667085]" />
                   <span>{acad.institution}</span>
                 </div>
+
+                {/* Timeline */}
+                <div className="flex items-center gap-1.5 mt-2 text-xs font-mono text-[#667085]">
+                  <Calendar className="h-3.5 w-3.5 text-[#356df3]" />
+                  <span>{acad.duration}</span>
+                </div>
+
+                {/* Description */}
+                {acad.description && (
+                  <p className="mt-3 text-sm text-[#475467] leading-relaxed">
+                    {acad.description}
+                  </p>
+                )}
 
                 {/* Relevant Coursework */}
                 {acad.relevantSubjects && acad.relevantSubjects.length > 0 && (

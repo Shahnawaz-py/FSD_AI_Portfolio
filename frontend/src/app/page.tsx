@@ -10,7 +10,7 @@ import Footer from "@/components/Footer";
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-[#f8f9fb] text-[#101828] selection:bg-[#356df3]/10 selection:text-[#356df3]">
+    <div className="min-h-screen bg-[#e4e7ec] text-[#101828] selection:bg-[#356df3]/10 selection:text-[#356df3]">
       {/* Sticky Navigation Bar */}
       <Navbar />
 
