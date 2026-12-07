@@ -9,7 +9,7 @@ const Skill = require("../models/Skill");
 const SEED_PROJECTS = [
   {
     title: "Clash of Chats",
-    category: "Full-Stack Web Application",
+    category: "Self Made",
     subtitle: "Real-Time interactive full-stack chat platform",
     description:
       "A full-stack collaborative messaging application built with Next.js and MERN technologies, featuring dynamic group management and real-time state synchronization.",
@@ -30,7 +30,7 @@ const SEED_PROJECTS = [
   },
   {
     title: "DryVex",
-    category: "Client E-Commerce",
+    category: "Freelance",
     subtitle: "E-commerce platform for specialized food products",
     description:
       "A client-commissioned e-commerce web platform for specialty food products, featuring weight-based variant pricing and secure transaction processing.",
@@ -51,7 +51,7 @@ const SEED_PROJECTS = [
   },
   {
     title: "LearnX",
-    category: "Educational Platform",
+    category: "College",
     subtitle: "Structured EdTech and course management system",
     description:
       "An educational platform engineered for structured learning delivery, module progression tracking, and student resource management.",
@@ -71,7 +71,7 @@ const SEED_PROJECTS = [
   },
   {
     title: "QuickNotes",
-    category: "Productivity Tool",
+    category: "Self Made",
     subtitle: "Lightweight hierarchical markdown note-taking utility",
     description:
       "A distraction-free web notebook built to help software engineers capture snippets, organize thoughts hierarchically, and search personal documentation rapidly.",
@@ -91,7 +91,7 @@ const SEED_PROJECTS = [
   },
   {
     title: "E-Commerce Power BI Dashboard",
-    category: "Business Intelligence",
+    category: "Self Made",
     subtitle: "Business intelligence analytics and performance dashboard",
     description:
       "An interactive business intelligence dashboard designed in Power BI to monitor multi-channel sales metrics, return rates, and customer acquisition costs.",
@@ -111,7 +111,7 @@ const SEED_PROJECTS = [
   },
   {
     title: "Nexcore Workspace Telemetry",
-    category: "Developer Tooling",
+    category: "Internship",
     subtitle: "Internal developer service health and API monitoring tool",
     description:
       "A service health monitoring tool developed during internship at Nexcore Alliance LLP to track internal API response times and database connectivity.",
@@ -211,70 +211,27 @@ const SEED_ACADEMICS = [
 ];
 
 const SEED_SKILLS = [
-  {
-    category: "Frontend Development",
-    description: "Building responsive, accessible, and high-performance client interfaces.",
-    skills: [
-      { name: "HTML5", level: "Advanced" },
-      { name: "CSS3", level: "Advanced" },
-      { name: "JavaScript (ES6+)", level: "Advanced" },
-      { name: "React.js", level: "Advanced" },
-      { name: "Next.js", level: "Advanced" },
-    ],
-    orderIndex: 1,
-  },
-  {
-    category: "Backend Development",
-    description: "Designing structured APIs, middleware, and server architectures.",
-    skills: [
-      { name: "Node.js", level: "Advanced" },
-      { name: "Express.js", level: "Advanced" },
-      { name: "REST APIs", level: "Advanced" },
-    ],
-    orderIndex: 2,
-  },
-  {
-    category: "Databases",
-    description: "Modeling schemas, indexing data, and optimizing database queries.",
-    skills: [
-      { name: "MongoDB", level: "Advanced" },
-      { name: "SQL", level: "Intermediate" },
-    ],
-    orderIndex: 3,
-  },
-  {
-    category: "Programming & Data",
-    description: "Algorithmic thinking, data manipulation, and analytical exploration.",
-    skills: [
-      { name: "Python", level: "Intermediate" },
-      { name: "Java", level: "Basic" },
-      { name: "Pandas", level: "Intermediate" },
-      { name: "Excel", level: "Intermediate" },
-      { name: "Power BI", level: "Intermediate" },
-    ],
-    orderIndex: 4,
-  },
-  {
-    category: "Tools & Workflow",
-    description: "Version control, design collaboration, and daily developer tooling.",
-    skills: [
-      { name: "Git", level: "Advanced" },
-      { name: "GitHub", level: "Advanced" },
-      { name: "Figma", level: "Intermediate" },
-      { name: "VS Code", level: "Advanced" },
-    ],
-    orderIndex: 5,
-  },
-  {
-    category: "AI & Emerging Technologies",
-    description: "Integrating intelligent models and modern machine learning APIs.",
-    skills: [
-      { name: "AI API Integration", level: "Intermediate" },
-      { name: "Machine Learning Fundamentals", level: "Intermediate" },
-      { name: "AI-Powered App Development", level: "Intermediate" },
-    ],
-    orderIndex: 6,
-  },
+  { logo: "html5", name: "HTML5", level: "Advanced", orderIndex: 1 },
+  { logo: "css3", name: "CSS3", level: "Advanced", orderIndex: 2 },
+  { logo: "javascript", name: "JavaScript", level: "Advanced", orderIndex: 3 },
+  { logo: "typescript", name: "TypeScript", level: "Intermediate", orderIndex: 4 },
+  { logo: "react", name: "React.js", level: "Advanced", orderIndex: 5 },
+  { logo: "nextjs", name: "Next.js", level: "Advanced", orderIndex: 6 },
+  { logo: "tailwindcss", name: "Tailwind CSS", level: "Advanced", orderIndex: 7 },
+  { logo: "nodejs", name: "Node.js", level: "Advanced", orderIndex: 8 },
+  { logo: "express", name: "Express.js", level: "Advanced", orderIndex: 9 },
+  { logo: "rest", name: "REST APIs", level: "Advanced", orderIndex: 10 },
+  { logo: "mongodb", name: "MongoDB", level: "Advanced", orderIndex: 11 },
+  { logo: "postgresql", name: "SQL", level: "Intermediate", orderIndex: 12 },
+  { logo: "python", name: "Python", level: "Intermediate", orderIndex: 13 },
+  { logo: "java", name: "Java", level: "Basic", orderIndex: 14 },
+  { logo: "pandas", name: "Pandas", level: "Intermediate", orderIndex: 15 },
+  { logo: "powerbi", name: "Power BI", level: "Intermediate", orderIndex: 16 },
+  { logo: "git", name: "Git", level: "Advanced", orderIndex: 17 },
+  { logo: "github", name: "GitHub", level: "Advanced", orderIndex: 18 },
+  { logo: "figma", name: "Figma", level: "Intermediate", orderIndex: 19 },
+  { logo: "vscode", name: "VS Code", level: "Advanced", orderIndex: 20 },
+  { logo: "ai", name: "AI Integration", level: "Intermediate", orderIndex: 21 },
 ];
 
 const seedData = async () => {
