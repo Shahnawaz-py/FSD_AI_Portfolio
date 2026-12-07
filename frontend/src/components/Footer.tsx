@@ -18,29 +18,86 @@ export default function Footer() {
   ];
 
   return (
-    <footer className="bg-white py-12 lg:py-16">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+    <footer className="relative bg-[#e4e7ec] dark:bg-[#0b0f17] transition-colors duration-300 overflow-hidden">
+      {/* Full-Height Static Semi-Circular Wave Background (Footer sits inside the wave) */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        <svg
+          className="absolute inset-0 w-full h-full"
+          viewBox="0 0 1440 320"
+          preserveAspectRatio="none"
+        >
+          <defs>
+            <linearGradient id="footerWaveBack" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#356df3" stopOpacity="0.2" />
+              <stop offset="100%" stopColor="#356df3" stopOpacity="0.06" />
+            </linearGradient>
+            <linearGradient id="footerWaveMid" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#356df3" stopOpacity="0.3" />
+              <stop offset="60%" stopColor="#2563eb" stopOpacity="0.16" />
+              <stop offset="100%" stopColor="#1e3a8a" stopOpacity="0.1" />
+            </linearGradient>
+            <linearGradient id="footerWaveFrontLight" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#090F1A" stopOpacity="0.97" />
+              <stop offset="100%" stopColor="#090F1A" stopOpacity="1" />
+            </linearGradient>
+            <linearGradient id="footerWaveFrontDark" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#0f1b33" stopOpacity="0.96" />
+              <stop offset="100%" stopColor="#070a10" stopOpacity="1" />
+            </linearGradient>
+          </defs>
+
+          {/* Back big semi-circle wave */}
+          <path
+            d="M 0,130 C 340,-10 580,-10 820,105 C 1060,210 1260,185 1440,70 L 1440,320 L 0,320 Z"
+            fill="url(#footerWaveBack)"
+          />
+
+          {/* Middle big semi-circle wave */}
+          <path
+            d="M 0,75 C 280,195 520,205 840,95 C 1100,5 1280,25 1440,100 L 1440,320 L 0,320 Z"
+            fill="url(#footerWaveMid)"
+          />
+
+          {/* Front big semi-circle wave body containing footer content */}
+          <path
+            d="M 0,125 C 320,15 580,15 800,105 C 1020,195 1240,175 1440,85 L 1440,320 L 0,320 Z"
+            className="fill-[url(#footerWaveFrontLight)] dark:fill-[url(#footerWaveFrontDark)]"
+          />
+
+          {/* Subtle blue crest highlight */}
+          <path
+            d="M 0,125 C 320,15 580,15 800,105 C 1020,195 1240,175 1440,85"
+            fill="none"
+            stroke="#356df3"
+            strokeOpacity="0.28"
+            strokeWidth="1.5"
+          />
+        </svg>
+      </div>
+
+      {/* Footer Content sitting inside the wave */}
+      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-12 sm:pt-28 lg:pt-32 lg:pb-16">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
           {/* Brand & Role - Exactly matching Navbar */}
           <Link
             href="#hero"
             className="group flex flex-col items-start transition-opacity hover:opacity-90"
           >
-            <span className="font-bold text-lg sm:text-xl lg:text-2xl text-[#101828] tracking-tight leading-snug">
+            <span className="font-bold text-lg sm:text-xl lg:text-2xl text-white dark:text-[#f9fafb] tracking-tight leading-snug">
               Shahnawaz Shaikh
             </span>
-            <span className="text-xs sm:text-sm font-medium text-[#667085] tracking-normal mt-0.5">
+            <span className="text-xs sm:text-sm font-medium text-[#94a3b8] dark:text-[#9ca3af] tracking-normal mt-0.5">
               Software Engineer · Full-Stack &amp; AI
             </span>
           </Link>
 
           {/* Redirections */}
-          <nav className="flex flex-wrap items-center gap-x-6 sm:gap-x-8 gap-y-2 text-sm sm:text-base font-medium text-[#475467]">
+          <nav className="flex flex-wrap items-center gap-x-6 sm:gap-x-8 gap-y-2 text-sm sm:text-base font-medium text-[#cbd5e1] dark:text-[#9ca3af]">
             {navLinks.map((link) => (
               <a
                 key={link.label}
                 href={link.href}
-                className="hover:text-[#101828] transition-colors"
+                className="hover:text-white transition-colors"
               >
                 {link.label}
               </a>
@@ -50,10 +107,10 @@ export default function Footer() {
           {/* Back to top arrow with text below */}
           <button
             onClick={scrollToTop}
-            className="group flex flex-col items-center gap-1.5 text-[#475467] hover:text-[#101828] transition-colors self-start md:self-auto cursor-pointer"
+            className="group flex flex-col items-center gap-1.5 text-[#cbd5e1] dark:text-[#9ca3af] hover:text-white transition-colors self-start md:self-auto cursor-pointer"
             aria-label="Back to top"
           >
-            <div className="p-2.5 rounded-full border border-[#e4e7ec] bg-[#f8f9fb] group-hover:bg-white group-hover:border-[#101828] group-hover:-translate-y-0.5 transition-all shadow-2xs">
+            <div className="p-2.5 rounded-full border border-white/15 dark:border-[#1f2937] bg-white/5 dark:bg-[#111827] group-hover:bg-white/10 dark:group-hover:bg-[#161e2e] group-hover:border-[#356df3] group-hover:-translate-y-0.5 transition-all shadow-2xs">
               <ArrowUp className="h-4 w-4" />
             </div>
             <span className="text-xs sm:text-sm font-medium tracking-wide">

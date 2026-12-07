@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
@@ -39,8 +39,70 @@ const DEFAULT_ABOUT: AboutData = {
   ],
 };
 
+function TypewriterText({
+  text,
+  typedGlobalCount,
+  startOffset,
+  totalGlobalChars,
+}: {
+  text: string;
+  typedGlobalCount: number;
+  startOffset: number;
+  totalGlobalChars: number;
+}) {
+  const localCount = Math.max(0, Math.min(text.length, typedGlobalCount - startOffset));
+  const isActivelyTyping =
+    typedGlobalCount >= startOffset &&
+    typedGlobalCount < startOffset + text.length &&
+    typedGlobalCount < totalGlobalChars;
+
+  return (
+    <span className="relative inline-block w-full">
+      <span className="invisible select-none" aria-hidden="true">
+        {text}
+      </span>
+      <span className="absolute inset-0">
+        {text.slice(0, localCount)}
+        {isActivelyTyping && (
+          <span
+            className="inline-block w-[2px] h-[1em] bg-[#356df3] align-middle ml-0.5 animate-pulse"
+            aria-hidden="true"
+          />
+        )}
+      </span>
+    </span>
+  );
+}
+
 export default function About() {
   const [about, setAbout] = useState<AboutData>(DEFAULT_ABOUT);
+  const [isVisible, setIsVisible] = useState(false);
+  const [paraTypedCount, setParaTypedCount] = useState(0);
+  const [tableTypedCount, setTableTypedCount] = useState(0);
+  const contentRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = contentRef.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        if (entry.isIntersecting) {
+          setIsVisible(true);
+        } else {
+          setIsVisible(false);
+          setParaTypedCount(0);
+          setTableTypedCount(0);
+        }
+      },
+      { threshold: 0.15 }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     fetch(`${API_BASE}/about`)
@@ -66,32 +128,95 @@ export default function About() {
       .catch(() => {});
   }, []);
 
-  // Group summaryItems into pairs for 2-column rows
-  const rows: SummaryItem[][] = [];
+  // Group summaryItems into pairs for 2-column rows and compute cumulative character offsets
+  const rows: { pair: SummaryItem[]; offsets: { labelStart: number; valueStart: number }[] }[] = [];
+  let tableCharCursor = 0;
   for (let i = 0; i < about.summaryItems.length; i += 2) {
-    rows.push(about.summaryItems.slice(i, i + 2));
+    const pair = about.summaryItems.slice(i, i + 2);
+    const offsets = pair.map((item) => {
+      const labelStart = tableCharCursor;
+      tableCharCursor += item.label.length;
+      const valueStart = tableCharCursor;
+      tableCharCursor += item.value.length;
+      return { labelStart, valueStart };
+    });
+    rows.push({ pair, offsets });
   }
 
+  const paraOffsets = about.paragraphs.reduce<number[]>((acc, _, idx) => {
+    if (idx === 0) return [0];
+    return [...acc, acc[idx - 1] + about.paragraphs[idx - 1].length];
+  }, []);
+
+  const totalParaChars = about.paragraphs.reduce((sum, p) => sum + p.length, 0);
+  const totalTableChars = tableCharCursor;
+
+  useEffect(() => {
+    if (!isVisible) return;
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (prefersReduced) {
+      const t = window.setTimeout(() => {
+        setParaTypedCount(totalParaChars);
+        setTableTypedCount(totalTableChars);
+      }, 0);
+      return () => window.clearTimeout(t);
+    }
+
+    const paraTimer = window.setInterval(() => {
+      setParaTypedCount((prev) => {
+        if (prev >= totalParaChars) {
+          window.clearInterval(paraTimer);
+          return prev;
+        }
+        return prev + 1;
+      });
+    }, 14);
+
+    const tableTimer = window.setInterval(() => {
+      setTableTypedCount((prev) => {
+        if (prev >= totalTableChars) {
+          window.clearInterval(tableTimer);
+          return prev;
+        }
+        return prev + 1;
+      });
+    }, 18);
+
+    return () => {
+      window.clearInterval(paraTimer);
+      window.clearInterval(tableTimer);
+    };
+  }, [isVisible, totalParaChars, totalTableChars]);
+
   return (
-    <section id="about" className="relative py-20 lg:py-28 bg-[#e4e7ec]">
+    <section id="about" className="relative py-20 lg:py-28 bg-[#e4e7ec] dark:bg-[#0b0f17] transition-colors duration-300">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Two-Column Grid with Top-Aligned Right Summary */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
+        <div ref={contentRef} className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
           {/* Left Column: Eyebrow + Headline + Personal Narrative */}
           <div className="lg:col-span-7 flex flex-col justify-start">
             <div className="mb-6">
               <span className="text-base sm:text-lg font-bold text-[#356df3] tracking-normal mb-2 inline-block">
                 About Me
               </span>
-              <h2 className="text-3xl sm:text-4xl font-bold text-[#101828] tracking-tight">
+              <h2 className="text-3xl sm:text-4xl font-bold text-[#101828] dark:text-[#f9fafb] tracking-tight">
                 More Than Just A Coder
               </h2>
             </div>
 
-            <div className="space-y-5 text-base sm:text-lg text-[#344054] leading-relaxed">
+            <div className="space-y-5 text-base sm:text-lg text-[#344054] dark:text-[#d1d5db] leading-relaxed">
               {about.paragraphs.map((para, idx) => (
                 <p key={idx} className="leading-relaxed">
-                  {para}
+                  <TypewriterText
+                    text={para}
+                    typedGlobalCount={paraTypedCount}
+                    startOffset={paraOffsets[idx]}
+                    totalGlobalChars={totalParaChars}
+                  />
                 </p>
               ))}
             </div>
@@ -99,30 +224,40 @@ export default function About() {
 
           {/* Right Column: Fast Facts Engineering Specification Grid */}
           <div className="lg:col-span-5">
-            <div className="editorial-card bg-white border border-[#e4e7ec] shadow-xs rounded-2xl overflow-hidden">
+            <div className="editorial-card bg-white dark:bg-[#111827] border border-[#e4e7ec] dark:border-[#1f2937] shadow-xs rounded-2xl overflow-hidden">
               {/* Header: Datasheet / Snapshot Title */}
-              <div className="px-5 sm:px-6 py-4 bg-[#f8f9fb] border-b border-[#e4e7ec] flex items-center justify-between">
+              <div className="px-5 sm:px-6 py-4 bg-[#f8f9fb] dark:bg-[#161e2e] border-b border-[#e4e7ec] dark:border-[#1f2937] flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-xs font-bold text-[#101828] uppercase tracking-wider">
+                  <span className="font-mono text-xs font-bold text-[#101828] dark:text-[#f9fafb] uppercase tracking-wider">
                     About Me Summary
                   </span>
                 </div>
               </div>
 
               {/* 2x4 Specification Key-Value Grid */}
-              <div className="divide-y divide-[#f2f4f7]">
-                {rows.map((pair, rIdx) => (
+              <div className="divide-y divide-[#f2f4f7] dark:divide-[#1f2937]">
+                {rows.map((row, rIdx) => (
                   <div
                     key={rIdx}
-                    className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#f2f4f7]"
+                    className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#f2f4f7] dark:divide-[#1f2937]"
                   >
-                    {pair.map((item, cIdx) => (
+                    {row.pair.map((item, cIdx) => (
                       <div key={cIdx} className="p-4 sm:p-5">
-                        <span className="text-xs sm:text-[13px] font-mono font-bold text-black block">
-                          {item.label}
+                        <span className="text-xs sm:text-[13px] font-mono font-bold text-black dark:text-[#f9fafb] block">
+                          <TypewriterText
+                            text={item.label}
+                            typedGlobalCount={tableTypedCount}
+                            startOffset={row.offsets[cIdx].labelStart}
+                            totalGlobalChars={totalTableChars}
+                          />
                         </span>
-                        <span className="text-sm sm:text-[15px] font-medium text-[#344054] mt-1.5 leading-snug block">
-                          {item.value}
+                        <span className="text-sm sm:text-[15px] font-medium text-[#344054] dark:text-[#9ca3af] mt-1.5 leading-snug block">
+                          <TypewriterText
+                            text={item.value}
+                            typedGlobalCount={tableTypedCount}
+                            startOffset={row.offsets[cIdx].valueStart}
+                            totalGlobalChars={totalTableChars}
+                          />
                         </span>
                       </div>
                     ))}

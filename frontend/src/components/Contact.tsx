@@ -113,9 +113,9 @@ export default function Contact() {
       label: "GitHub",
       href: PERSONAL_INFO.github,
       isExternal: true,
-      icon: <GithubIcon className="h-9 w-9 sm:h-11 sm:w-11 text-[#101828] group-hover:scale-110 transition-transform" />,
-      hoverBorder: "hover:border-[#101828] hover:shadow-md",
-      iconBg: "group-hover:bg-[#f8f9fb]",
+      icon: <GithubIcon className="h-9 w-9 sm:h-11 sm:w-11 text-[#101828] dark:text-[#f9fafb] group-hover:scale-110 transition-transform" />,
+      hoverBorder: "hover:border-[#101828] dark:hover:border-[#60a5fa] hover:shadow-md",
+      iconBg: "group-hover:bg-[#f8f9fb] dark:group-hover:bg-[#161e2e]",
     },
     {
       id: "linkedin",
@@ -124,7 +124,7 @@ export default function Contact() {
       isExternal: true,
       icon: <LinkedinIcon className="h-9 w-9 sm:h-11 sm:w-11 text-[#0A66C2] group-hover:scale-110 transition-transform" />,
       hoverBorder: "hover:border-[#0A66C2] hover:shadow-md",
-      iconBg: "group-hover:bg-blue-50/50",
+      iconBg: "group-hover:bg-blue-50/50 dark:group-hover:bg-[#161e2e]",
     },
     {
       id: "whatsapp",
@@ -133,7 +133,7 @@ export default function Contact() {
       isExternal: true,
       icon: <WhatsAppIcon className="h-9 w-9 sm:h-11 sm:w-11 text-[#25D366] group-hover:scale-110 transition-transform" />,
       hoverBorder: "hover:border-[#25D366] hover:shadow-md",
-      iconBg: "group-hover:bg-emerald-50/50",
+      iconBg: "group-hover:bg-emerald-50/50 dark:group-hover:bg-[#161e2e]",
     },
     {
       id: "form",
@@ -142,12 +142,12 @@ export default function Contact() {
       isExternal: false,
       icon: <Mail className="h-8 w-8 sm:h-10 sm:w-10 text-[#356DF3] group-hover:scale-110 transition-transform stroke-[2.2]" />,
       hoverBorder: "hover:border-[#356DF3] hover:shadow-md",
-      iconBg: "group-hover:bg-blue-50/50",
+      iconBg: "group-hover:bg-blue-50/50 dark:group-hover:bg-[#161e2e]",
     },
   ];
 
   return (
-    <section id="contact" className="relative py-20 lg:py-28 bg-[#e4e7ec]">
+    <section id="contact" className="relative py-20 lg:py-28 bg-[#e4e7ec] dark:bg-[#0b0f17] transition-colors duration-300">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Same-Line Row: Left Content & Right 4 Round Buttons */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
@@ -156,10 +156,10 @@ export default function Contact() {
             <span className="text-base sm:text-lg font-bold text-[#356df3] tracking-normal mb-2 inline-block">
               Get in Touch
             </span>
-            <h2 className="text-3xl sm:text-4xl lg:text-[2.6rem] font-bold text-[#101828] tracking-tight leading-tight">
+            <h2 className="text-3xl sm:text-4xl lg:text-[2.6rem] font-bold text-[#101828] dark:text-[#f9fafb] tracking-tight leading-tight">
               Let&apos;s Build Something Meaningful
             </h2>
-            <p className="mt-3 text-base sm:text-lg text-[#475467] leading-relaxed max-w-xl">
+            <p className="mt-3 text-base sm:text-lg text-[#475467] dark:text-[#9ca3af] leading-relaxed max-w-xl">
               Have an open software engineering role, a technical inquiry, or an interesting project idea? Let&apos;s connect
             </p>
           </div>
@@ -172,13 +172,13 @@ export default function Contact() {
                   <div className="flex flex-col items-center group cursor-pointer text-center">
                     {/* Round Circle Button */}
                     <div
-                      className={`h-16 w-16 sm:h-20 sm:w-20 rounded-full bg-white border-2 border-[#e4e7ec] shadow-xs flex items-center justify-center transition-all duration-300 ${btn.hoverBorder} ${btn.iconBg}`}
+                      className={`h-16 w-16 sm:h-20 sm:w-20 rounded-full bg-white dark:bg-[#111827] border-2 border-[#e4e7ec] dark:border-[#1f2937] shadow-xs flex items-center justify-center transition-all duration-300 ${btn.hoverBorder} ${btn.iconBg}`}
                     >
                       {btn.icon}
                     </div>
 
                     {/* Button Name */}
-                    <span className="mt-2 text-xs sm:text-sm font-semibold text-[#101828] group-hover:text-[#356df3] transition-colors">
+                    <span className="mt-2 text-xs sm:text-sm font-semibold text-[#101828] dark:text-[#f9fafb] group-hover:text-[#356df3] dark:group-hover:text-[#60a5fa] transition-colors">
                       {btn.label}
                     </span>
                   </div>
@@ -219,20 +219,20 @@ export default function Contact() {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 bg-[#101828]/60 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
           onClick={() => setIsModalOpen(false)}
         >
           <div
-            className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-[#e4e7ec] p-6 sm:p-8 my-auto"
+            className="relative w-full max-w-lg bg-white dark:bg-[#111827] rounded-2xl shadow-2xl border border-[#e4e7ec] dark:border-[#1f2937] p-6 sm:p-8 my-auto"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
-            <div className="flex items-center justify-between pb-4 border-b border-[#f2f4f7] mb-5">
+            <div className="flex items-center justify-between pb-4 border-b border-[#f2f4f7] dark:border-[#1f2937] mb-5">
               <div>
-                <h3 className="text-xl font-bold text-[#101828] tracking-tight">
+                <h3 className="text-xl font-bold text-[#101828] dark:text-[#f9fafb] tracking-tight">
                   Send a Direct Message
                 </h3>
-                <p className="text-xs text-[#667085] mt-0.5">
+                <p className="text-xs text-[#667085] dark:text-[#9ca3af] mt-0.5">
                   Reach out for roles, project queries, or architecture discussions.
                 </p>
               </div>
@@ -240,7 +240,7 @@ export default function Contact() {
               {/* Close Button */}
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="h-8 w-8 rounded-full bg-[#f8f9fb] hover:bg-slate-100 flex items-center justify-center text-[#667085] hover:text-[#101828] transition-colors border border-[#e4e7ec]"
+                className="h-8 w-8 rounded-full bg-[#f8f9fb] dark:bg-[#161e2e] hover:bg-slate-100 dark:hover:bg-[#1f2937] flex items-center justify-center text-[#667085] dark:text-[#9ca3af] hover:text-[#101828] dark:hover:text-white transition-colors border border-[#e4e7ec] dark:border-[#27303f]"
                 aria-label="Close modal"
               >
                 <X className="h-4 w-4" />
@@ -250,11 +250,11 @@ export default function Contact() {
             {/* Modal Content */}
             {isSuccess ? (
               <div className="py-8 text-center flex flex-col items-center justify-center">
-                <div className="h-12 w-12 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 mb-3">
+                <div className="h-12 w-12 rounded-full bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 flex items-center justify-center text-emerald-600 dark:text-emerald-400 mb-3">
                   <CheckCircle2 className="h-6 w-6" />
                 </div>
-                <h4 className="text-lg font-bold text-[#101828]">Message Sent</h4>
-                <p className="mt-1 text-xs text-[#475467] max-w-sm leading-relaxed">
+                <h4 className="text-lg font-bold text-[#101828] dark:text-[#f9fafb]">Message Sent</h4>
+                <p className="mt-1 text-xs text-[#475467] dark:text-[#9ca3af] max-w-sm leading-relaxed">
                   Thank you for reaching out. Your message has been received and I will respond to your inquiry shortly.
                 </p>
                 <button
@@ -273,19 +273,19 @@ export default function Contact() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {/* Name */}
                   <div>
-                    <label className="block text-xs font-mono font-medium text-[#344054] mb-1.5">
-                      Your Name <span className="text-red-500">*</span>
+                    <label className="block text-xs font-mono font-medium text-[#344054] dark:text-[#d1d5db] mb-1.5">
+                      Your Name <span className="text-red-500 dark:text-red-400">*</span>
                     </label>
                     <input
                       type="text"
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                       placeholder="e.g. Jane Doe"
-                      className={`w-full px-3 py-2 rounded-lg border text-sm text-[#101828] bg-white placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-[#356df3]/20 transition-all ${formErrors.name ? "border-red-400 bg-red-50/20" : "border-[#d0d5dd]"
+                      className={`w-full px-3 py-2 rounded-lg border text-sm text-[#101828] dark:text-[#f9fafb] bg-white dark:bg-[#0b0f17] placeholder-[#98a2b3] dark:placeholder-[#6b7280] focus:outline-none focus:ring-2 focus:ring-[#356df3]/30 transition-all ${formErrors.name ? "border-red-400 dark:border-red-500/70 bg-red-50/20 dark:bg-red-950/20" : "border-[#d0d5dd] dark:border-[#374151]"
                         }`}
                     />
                     {formErrors.name && (
-                      <span className="text-[11px] text-red-500 flex items-center gap-1 mt-1">
+                      <span className="text-[11px] text-red-500 dark:text-red-400 flex items-center gap-1 mt-1">
                         <AlertCircle className="h-3 w-3" />
                         {formErrors.name}
                       </span>
@@ -294,19 +294,19 @@ export default function Contact() {
 
                   {/* Email */}
                   <div>
-                    <label className="block text-xs font-mono font-medium text-[#344054] mb-1.5">
-                      Your Email <span className="text-red-500">*</span>
+                    <label className="block text-xs font-mono font-medium text-[#344054] dark:text-[#d1d5db] mb-1.5">
+                      Your Email <span className="text-red-500 dark:text-red-400">*</span>
                     </label>
                     <input
                       type="email"
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                       placeholder="e.g. jane@company.com"
-                      className={`w-full px-3 py-2 rounded-lg border text-sm text-[#101828] bg-white placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-[#356df3]/20 transition-all ${formErrors.email ? "border-red-400 bg-red-50/20" : "border-[#d0d5dd]"
+                      className={`w-full px-3 py-2 rounded-lg border text-sm text-[#101828] dark:text-[#f9fafb] bg-white dark:bg-[#0b0f17] placeholder-[#98a2b3] dark:placeholder-[#6b7280] focus:outline-none focus:ring-2 focus:ring-[#356df3]/30 transition-all ${formErrors.email ? "border-red-400 dark:border-red-500/70 bg-red-50/20 dark:bg-red-950/20" : "border-[#d0d5dd] dark:border-[#374151]"
                         }`}
                     />
                     {formErrors.email && (
-                      <span className="text-[11px] text-red-500 flex items-center gap-1 mt-1">
+                      <span className="text-[11px] text-red-500 dark:text-red-400 flex items-center gap-1 mt-1">
                         <AlertCircle className="h-3 w-3" />
                         {formErrors.email}
                       </span>
@@ -316,19 +316,19 @@ export default function Contact() {
 
                 {/* Subject */}
                 <div>
-                  <label className="block text-xs font-mono font-medium text-[#344054] mb-1.5">
-                    Subject <span className="text-red-500">*</span>
+                  <label className="block text-xs font-mono font-medium text-[#344054] dark:text-[#d1d5db] mb-1.5">
+                    Subject <span className="text-red-500 dark:text-red-400">*</span>
                   </label>
                   <input
                     type="text"
                     value={formData.subject}
                     onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
                     placeholder="e.g. Software Engineer Role / Project Inquiry"
-                    className={`w-full px-3 py-2 rounded-lg border text-sm text-[#101828] bg-white placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-[#356df3]/20 transition-all ${formErrors.subject ? "border-red-400 bg-red-50/20" : "border-[#d0d5dd]"
+                    className={`w-full px-3 py-2 rounded-lg border text-sm text-[#101828] dark:text-[#f9fafb] bg-white dark:bg-[#0b0f17] placeholder-[#98a2b3] dark:placeholder-[#6b7280] focus:outline-none focus:ring-2 focus:ring-[#356df3]/30 transition-all ${formErrors.subject ? "border-red-400 dark:border-red-500/70 bg-red-50/20 dark:bg-red-950/20" : "border-[#d0d5dd] dark:border-[#374151]"
                       }`}
                   />
                   {formErrors.subject && (
-                    <span className="text-[11px] text-red-500 flex items-center gap-1 mt-1">
+                    <span className="text-[11px] text-red-500 dark:text-red-400 flex items-center gap-1 mt-1">
                       <AlertCircle className="h-3 w-3" />
                       {formErrors.subject}
                     </span>
@@ -337,19 +337,19 @@ export default function Contact() {
 
                 {/* Message */}
                 <div>
-                  <label className="block text-xs font-mono font-medium text-[#344054] mb-1.5">
-                    Message <span className="text-red-500">*</span>
+                  <label className="block text-xs font-mono font-medium text-[#344054] dark:text-[#d1d5db] mb-1.5">
+                    Message <span className="text-red-500 dark:text-red-400">*</span>
                   </label>
                   <textarea
                     rows={4}
                     value={formData.message}
                     onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                     placeholder="Share details about the role, project scope, or technical inquiry"
-                    className={`w-full px-3 py-2 rounded-lg border text-sm text-[#101828] bg-white placeholder-[#98a2b3] focus:outline-none focus:ring-2 focus:ring-[#356df3]/20 transition-all resize-none ${formErrors.message ? "border-red-400 bg-red-50/20" : "border-[#d0d5dd]"
+                    className={`w-full px-3 py-2 rounded-lg border text-sm text-[#101828] dark:text-[#f9fafb] bg-white dark:bg-[#0b0f17] placeholder-[#98a2b3] dark:placeholder-[#6b7280] focus:outline-none focus:ring-2 focus:ring-[#356df3]/30 transition-all resize-none ${formErrors.message ? "border-red-400 dark:border-red-500/70 bg-red-50/20 dark:bg-red-950/20" : "border-[#d0d5dd] dark:border-[#374151]"
                       }`}
                   />
                   {formErrors.message && (
-                    <span className="text-[11px] text-red-500 flex items-center gap-1 mt-1">
+                    <span className="text-[11px] text-red-500 dark:text-red-400 flex items-center gap-1 mt-1">
                       <AlertCircle className="h-3 w-3" />
                       {formErrors.message}
                     </span>

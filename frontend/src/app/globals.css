@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --bg-primary: #e4e7ec;
   --bg-secondary: #ffffff;
@@ -12,6 +14,18 @@
   --surface-muted: #f2f4f7;
 }
 
+.dark {
+  --bg-primary: #0b0f17;
+  --bg-secondary: #111827;
+  --text-primary: #f9fafb;
+  --text-secondary: #9ca3af;
+  --accent-primary: #356df3;
+  --accent-hover: #2655cc;
+  --border-subtle: #1f2937;
+  --border-hover: #374151;
+  --surface-muted: #161e2e;
+}
+
 @theme inline {
   --color-primary: var(--accent-primary);
   --color-secondary: var(--text-secondary);
@@ -21,8 +35,11 @@
 }
 
 html {
-  scroll-behavior: smooth;
   color-scheme: light;
+}
+
+html.dark {
+  color-scheme: dark;
 }
 
 body {
@@ -48,17 +65,26 @@ nextjs-portal,
 }
 
 .editorial-card {
-  background-color: #ffffff;
+  background-color: var(--bg-secondary);
   border: 1px solid var(--border-subtle);
   border-radius: 0.875rem; /* ~14px */
   box-shadow: 0 1px 3px rgba(16, 24, 40, 0.04), 0 1px 2px rgba(16, 24, 40, 0.02);
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.dark .editorial-card {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+}
+
 .editorial-card-hover:hover {
   border-color: #cbd5e1;
   box-shadow: 0 10px 24px -4px rgba(16, 24, 40, 0.07), 0 4px 8px -2px rgba(16, 24, 40, 0.03);
   transform: translateY(-2px);
+}
+
+.dark .editorial-card-hover:hover {
+  border-color: rgba(53, 109, 243, 0.45);
+  box-shadow: 0 12px 28px -4px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(53, 109, 243, 0.15);
 }
 
 /* Editorial Buttons */
@@ -69,32 +95,32 @@ nextjs-portal,
   border-radius: 0.5rem;
   padding: 0.625rem 1.25rem;
   transition: all 0.2s ease;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08);
 }
 
 .btn-editorial-primary:hover {
   background-color: #2655cc;
-  box-shadow: 0 4px 12px rgba(53, 109, 243, 0.25);
+  box-shadow: 0 4px 14px rgba(53, 109, 243, 0.35);
 }
 
 .btn-editorial-secondary {
-  background-color: #ffffff;
-  color: #101828;
+  background-color: var(--bg-secondary);
+  color: var(--text-primary);
   font-weight: 500;
-  border: 1px solid #d0d5dd;
+  border: 1px solid var(--border-subtle);
   border-radius: 0.5rem;
   padding: 0.625rem 1.25rem;
   transition: all 0.2s ease;
-  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
 }
 
 .btn-editorial-secondary:hover {
-  background-color: #f8fafc;
-  border-color: #98a2b3;
+  background-color: var(--surface-muted);
+  border-color: var(--border-hover);
 }
 
 .btn-editorial-ghost {
-  color: #475467;
+  color: var(--text-secondary);
   font-weight: 500;
   border-radius: 0.5rem;
   padding: 0.625rem 1.25rem;
@@ -102,8 +128,8 @@ nextjs-portal,
 }
 
 .btn-editorial-ghost:hover {
-  color: #101828;
-  background-color: rgba(16, 24, 40, 0.04);
+  color: var(--text-primary);
+  background-color: rgba(128, 128, 128, 0.1);
 }
 
 /* Section Eyebrow Titles (Above Main Headings) */
@@ -123,14 +149,14 @@ nextjs-portal,
 }
 
 ::-webkit-scrollbar-track {
-  background: #f8f9fb;
+  background: var(--bg-primary);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #d0d5dd;
+  background: var(--border-hover);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #98a2b3;
+  background: var(--text-secondary);
 }

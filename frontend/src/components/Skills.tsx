@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Code2 } from "lucide-react";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
@@ -71,12 +71,9 @@ const DEVICON_MAP: Record<string, string> = {
 };
 
 export function SkillIcon({ logoKey, name }: { logoKey: string; name: string }) {
-  const [imgFailed, setImgFailed] = useState(false);
+  const [failedLogoKey, setFailedLogoKey] = useState<string | null>(null);
   const key = logoKey.trim().toLowerCase();
-
-  useEffect(() => {
-    setImgFailed(false);
-  }, [logoKey]);
+  const imgFailed = failedLogoKey === logoKey;
 
   if (key === "powerbi" || key === "power bi") {
     return (
@@ -113,7 +110,7 @@ export function SkillIcon({ logoKey, name }: { logoKey: string; name: string }) 
       alt={`${name} logo`}
       className="h-8 w-8 object-contain"
       loading="lazy"
-      onError={() => setImgFailed(true)}
+      onError={() => setFailedLogoKey(logoKey)}
     />
   );
 }
@@ -122,6 +119,8 @@ export default function Skills() {
   const [skillsList, setSkillsList] = useState<SkillCardItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedLevel, setSelectedLevel] = useState<"All" | "Basic" | "Intermediate" | "Advanced">("All");
+  const [isGridVisible, setIsGridVisible] = useState(false);
+  const gridRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     fetch(`${API_BASE}/skills`)
@@ -149,8 +148,27 @@ export default function Skills() {
     ? skillsList
     : skillsList.filter((skill) => skill.level === selectedLevel);
 
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry && entry.isIntersecting) {
+          setIsGridVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.08 }
+    );
+
+    observer.observe(grid);
+    return () => observer.disconnect();
+  }, [loading, filteredSkills.length]);
+
   return (
-    <section id="skills" className="relative py-20 lg:py-28 bg-[#e4e7ec]">
+    <section id="skills" className="relative py-20 lg:py-28 bg-[#e4e7ec] dark:bg-[#0b0f17] transition-colors duration-300">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-12">
@@ -158,13 +176,13 @@ export default function Skills() {
             <span className="text-base sm:text-lg font-bold text-[#356df3] tracking-normal mb-2 inline-block">
               My Toolkit
             </span>
-            <h2 className="text-3xl sm:text-4xl font-bold text-[#101828] tracking-tight">
+            <h2 className="text-3xl sm:text-4xl font-bold text-[#101828] dark:text-[#f9fafb] tracking-tight">
               Technologies I Work With
             </h2>
           </div>
 
           {/* Compact Filters: All, Basic, Intermediate, Advance */}
-          <div className="inline-flex items-center p-1 rounded-xl bg-white border border-[#e4e7ec] shadow-2xs self-start md:self-auto gap-0.5">
+          <div className="inline-flex items-center p-1 rounded-xl bg-white dark:bg-[#111827] border border-[#e4e7ec] dark:border-[#1f2937] shadow-2xs self-start md:self-auto gap-0.5">
             {(["All", "Basic", "Intermediate", "Advanced"] as const).map((lvl) => {
               const isSelected = selectedLevel === lvl;
               const label = lvl === "Advanced" ? "Advance" : lvl;
@@ -175,12 +193,12 @@ export default function Skills() {
                   key={lvl}
                   onClick={() => setSelectedLevel(lvl)}
                   className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${isSelected
-                    ? "bg-[#101828] text-white shadow-xs font-semibold"
-                    : "text-[#667085] hover:text-[#101828] hover:bg-[#f8f9fb]"
+                    ? "bg-[#356df3] text-white shadow-xs font-semibold"
+                    : "text-[#667085] dark:text-[#9ca3af] hover:text-[#101828] dark:hover:text-white hover:bg-[#f8f9fb] dark:hover:bg-white/5"
                     }`}
                 >
                   <span>{label}</span>
-                  <span className={`text-[10px] font-mono ${isSelected ? "text-slate-300" : "text-[#98a2b3]"}`}>
+                  <span className={`text-[10px] font-mono ${isSelected ? "text-blue-100" : "text-[#98a2b3] dark:text-[#6b7280]"}`}>
                     {count}
                   </span>
                 </button>
@@ -191,36 +209,63 @@ export default function Skills() {
 
         {/* Individual Skills Grid with Larger Icons, Names & Expertise Level */}
         {loading ? (
-          <div className="py-12 text-center text-sm text-[#667085] bg-white border border-[#e4e7ec] rounded-2xl">
+          <div className="py-12 text-center text-sm text-[#667085] dark:text-[#9ca3af] bg-white dark:bg-[#111827] border border-[#e4e7ec] dark:border-[#1f2937] rounded-2xl">
             Loading skills...
           </div>
         ) : filteredSkills.length === 0 ? (
-          <div className="py-12 text-center text-sm text-[#667085] bg-white border border-[#e4e7ec] rounded-2xl">
+          <div className="py-12 text-center text-sm text-[#667085] dark:text-[#9ca3af] bg-white dark:bg-[#111827] border border-[#e4e7ec] dark:border-[#1f2937] rounded-2xl">
             No skills added yet
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-5">
-            {filteredSkills.map((skill, idx) => (
-              <div
-                key={skill._id || skill.id || idx}
-                className="editorial-card p-4 sm:p-5 bg-white border border-[#e4e7ec] rounded-2xl hover:border-[#356df3]/40 hover:-translate-y-1.5 transition-all duration-200 shadow-2xs group flex flex-col items-center justify-center text-center gap-2"
-              >
-                {/* Devicon Logo Container */}
-                <div className="h-14 w-14 rounded-2xl bg-[#f8f9fb] border border-[#e4e7ec] group-hover:bg-white group-hover:border-[#cbd5e1] group-hover:shadow-xs transition-all flex items-center justify-center shrink-0 mb-1">
-                  <SkillIcon logoKey={skill.logo || skill.id || skill.name} name={skill.name} />
+          <div
+            ref={gridRef}
+            className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-5"
+          >
+            {filteredSkills.map((skill, idx) => {
+              const isFiltered = selectedLevel !== "All";
+              const row = Math.floor(idx / 6);
+              const col = idx % 6;
+              const rowDelay = row * 1100 + col * 90;
+
+              return (
+                <div
+                  key={skill._id || skill.id || idx}
+                  style={
+                    isFiltered
+                      ? undefined
+                      : {
+                          transitionProperty: "transform, opacity",
+                          transitionDuration: "1100ms",
+                          transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)",
+                          transitionDelay: isGridVisible ? `${rowDelay}ms` : "0ms",
+                          transform: isGridVisible
+                            ? "perspective(700px) rotateX(0deg) translateY(0px) scale(1)"
+                            : "perspective(700px) rotateX(16deg) translateY(36px) scale(0.92)",
+                          opacity: isGridVisible ? 1 : 0,
+                        }
+                  }
+                >
+                  <div
+                    className="editorial-card p-4 h-[172px] w-full bg-white dark:bg-[#111827] border border-[#e4e7ec] dark:border-[#1f2937] rounded-2xl hover:border-[#356df3]/60 hover:-translate-y-1.5 transition-all duration-200 shadow-2xs group flex flex-col items-center justify-center text-center gap-2"
+                  >
+                    {/* Devicon Logo Container */}
+                    <div className="h-14 w-14 rounded-2xl bg-[#f8f9fb] dark:bg-[#f3f4f6] border border-[#e4e7ec] dark:border-[#374151] group-hover:bg-white group-hover:border-[#356df3]/50 group-hover:shadow-xs transition-all flex items-center justify-center shrink-0 mb-1">
+                      <SkillIcon logoKey={skill.logo || skill.id || skill.name} name={skill.name} />
+                    </div>
+
+                    {/* Name of Skill */}
+                    <h3 className="text-sm sm:text-[15px] font-bold text-[#101828] dark:text-[#f9fafb] group-hover:text-[#356df3] dark:group-hover:text-[#60a5fa] transition-colors tracking-tight line-clamp-1 w-full">
+                      {skill.name}
+                    </h3>
+
+                    {/* Expertise Level in Brackets */}
+                    <span className="text-[11px] sm:text-xs font-mono text-[#667085] dark:text-[#9ca3af] group-hover:text-[#356df3] dark:group-hover:text-[#60a5fa] transition-colors">
+                      ({skill.level === "Advanced" ? "advance" : skill.level.toLowerCase()})
+                    </span>
+                  </div>
                 </div>
-
-                {/* Name of Skill */}
-                <h3 className="text-sm sm:text-base font-bold text-[#101828] group-hover:text-[#356df3] transition-colors tracking-tight">
-                  {skill.name}
-                </h3>
-
-                {/* Expertise Level in Brackets */}
-                <span className="text-[11px] sm:text-xs font-mono text-[#667085] group-hover:text-[#356df3] transition-colors">
-                  ({skill.level === "Advanced" ? "advance" : skill.level.toLowerCase()})
-                </span>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
