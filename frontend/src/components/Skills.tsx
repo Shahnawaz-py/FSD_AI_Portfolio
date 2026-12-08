@@ -168,7 +168,7 @@ export default function Skills() {
   }, [loading, filteredSkills.length]);
 
   return (
-    <section id="skills" className="relative py-20 lg:py-28 bg-[#e4e7ec] dark:bg-[#0b0f17] transition-colors duration-300">
+    <section id="skills" className="relative py-20 lg:py-28 bg-transparent transition-colors duration-300">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-12">
@@ -194,11 +194,11 @@ export default function Skills() {
                   onClick={() => setSelectedLevel(lvl)}
                   className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${isSelected
                     ? "bg-[#356df3] text-white shadow-xs font-semibold"
-                    : "text-[#667085] dark:text-[#9ca3af] hover:text-[#101828] dark:hover:text-white hover:bg-[#f8f9fb] dark:hover:bg-white/5"
+                    : "text-[#667085] dark:text-[#F4F6F8] hover:text-[#101828] dark:hover:text-white hover:bg-[#f8f9fb] dark:hover:bg-white/5"
                     }`}
                 >
                   <span>{label}</span>
-                  <span className={`text-[10px] font-mono ${isSelected ? "text-blue-100" : "text-[#98a2b3] dark:text-[#6b7280]"}`}>
+                  <span className={`text-[10px] font-mono ${isSelected ? "text-blue-100" : "text-[#98a2b3] dark:text-[#F4F6F8]"}`}>
                     {count}
                   </span>
                 </button>
@@ -209,11 +209,11 @@ export default function Skills() {
 
         {/* Individual Skills Grid with Larger Icons, Names & Expertise Level */}
         {loading ? (
-          <div className="py-12 text-center text-sm text-[#667085] dark:text-[#9ca3af] bg-white dark:bg-[#111827] border border-[#e4e7ec] dark:border-[#1f2937] rounded-2xl">
+          <div className="py-12 text-center text-sm text-[#667085] dark:text-[#F4F6F8] bg-white dark:bg-[#111827] border border-[#e4e7ec] dark:border-[#1f2937] rounded-2xl">
             Loading skills...
           </div>
         ) : filteredSkills.length === 0 ? (
-          <div className="py-12 text-center text-sm text-[#667085] dark:text-[#9ca3af] bg-white dark:bg-[#111827] border border-[#e4e7ec] dark:border-[#1f2937] rounded-2xl">
+          <div className="py-12 text-center text-sm text-[#667085] dark:text-[#F4F6F8] bg-white dark:bg-[#111827] border border-[#e4e7ec] dark:border-[#1f2937] rounded-2xl">
             No skills added yet
           </div>
         ) : (
@@ -259,7 +259,7 @@ export default function Skills() {
                     </h3>
 
                     {/* Expertise Level in Brackets */}
-                    <span className="text-[11px] sm:text-xs font-mono text-[#667085] dark:text-[#9ca3af] group-hover:text-[#356df3] dark:group-hover:text-[#60a5fa] transition-colors">
+                    <span className="text-[11px] sm:text-xs font-mono text-[#667085] dark:text-[#F4F6F8] group-hover:text-[#356df3] dark:group-hover:text-[#60a5fa] transition-colors">
                       ({skill.level === "Advanced" ? "advance" : skill.level.toLowerCase()})
                     </span>
                   </div>

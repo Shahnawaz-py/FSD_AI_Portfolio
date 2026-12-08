@@ -88,13 +88,9 @@ export default function About() {
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
-        if (!entry) return;
-        if (entry.isIntersecting) {
+        if (entry && entry.isIntersecting) {
           setIsVisible(true);
-        } else {
-          setIsVisible(false);
-          setParaTypedCount(0);
-          setTableTypedCount(0);
+          observer.disconnect();
         }
       },
       { threshold: 0.15 }
@@ -193,7 +189,7 @@ export default function About() {
   }, [isVisible, totalParaChars, totalTableChars]);
 
   return (
-    <section id="about" className="relative py-20 lg:py-28 bg-[#e4e7ec] dark:bg-[#0b0f17] transition-colors duration-300">
+    <section id="about" className="relative py-20 lg:py-28 bg-transparent transition-colors duration-300">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Two-Column Grid with Top-Aligned Right Summary */}
         <div ref={contentRef} className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
@@ -208,7 +204,7 @@ export default function About() {
               </h2>
             </div>
 
-            <div className="space-y-5 text-base sm:text-lg text-[#344054] dark:text-[#d1d5db] leading-relaxed">
+            <div className="space-y-5 text-base sm:text-lg text-[#344054] dark:text-[#F4F6F8] leading-relaxed">
               {about.paragraphs.map((para, idx) => (
                 <p key={idx} className="leading-relaxed">
                   <TypewriterText
@@ -251,7 +247,7 @@ export default function About() {
                             totalGlobalChars={totalTableChars}
                           />
                         </span>
-                        <span className="text-sm sm:text-[15px] font-medium text-[#344054] dark:text-[#9ca3af] mt-1.5 leading-snug block">
+                        <span className="text-sm sm:text-[15px] font-medium text-[#344054] dark:text-[#F4F6F8] mt-1.5 leading-snug block">
                           <TypewriterText
                             text={item.value}
                             typedGlobalCount={tableTypedCount}

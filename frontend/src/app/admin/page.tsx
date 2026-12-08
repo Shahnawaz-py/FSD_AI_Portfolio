@@ -329,6 +329,7 @@ export default function AdminPage() {
         image: "",
         description: "",
         problemSolved: "",
+        features: "",
         technologies: "",
         liveUrl: "",
         githubUrl: "",
@@ -1607,6 +1608,19 @@ export default function AdminPage() {
 
                   <div>
                     <label className="block text-xs font-bold font-mono text-[#344054] mb-1">
+                      Key Features (One per line)
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={editingItem.features || ""}
+                      onChange={(e) => setEditingItem({ ...editingItem, features: e.target.value })}
+                      placeholder={"Real-time state synchronization\nRole-based authentication\nAutomated analytics dashboard"}
+                      className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold font-mono text-[#344054] mb-1">
                       Applied Techs (Comma separated)
                     </label>
                     <input
@@ -1702,6 +1716,23 @@ export default function AdminPage() {
                                   {editingItem.problemSolved}
                                 </p>
                               </div>
+
+                              {editingItem.features?.trim() && (
+                                <div>
+                                  <span className="text-[11px] font-mono font-bold text-[#356df3] block mb-1">
+                                    Key Features:
+                                  </span>
+                                  <ul className="space-y-1 text-xs text-[#475467] list-disc list-inside">
+                                    {editingItem.features
+                                      .split("\n")
+                                      .map((f: string) => f.trim())
+                                      .filter(Boolean)
+                                      .map((feat: string, fIdx: number) => (
+                                        <li key={fIdx}>{feat}</li>
+                                      ))}
+                                  </ul>
+                                </div>
+                              )}
 
                               {editingItem.technologies?.trim() && (
                                 <div>
@@ -2185,6 +2216,19 @@ export default function AdminPage() {
                   <p className="text-xs text-[#475467] leading-relaxed">
                     {previewProject.problemSolved}
                   </p>
+                </div>
+              )}
+
+              {previewProject.features && previewProject.features.length > 0 && (
+                <div className="pt-2 border-t border-[#f2f4f7]">
+                  <span className="text-[11px] font-mono font-bold text-[#356df3] block mb-1.5">
+                    Key Features:
+                  </span>
+                  <ul className="space-y-1 text-xs text-[#475467] list-disc list-inside">
+                    {previewProject.features.map((feat: string, fIdx: number) => (
+                      <li key={fIdx}>{feat}</li>
+                    ))}
+                  </ul>
                 </div>
               )}
 

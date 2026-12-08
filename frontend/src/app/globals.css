@@ -3,22 +3,10 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --bg-primary: #e4e7ec;
-  --bg-secondary: #ffffff;
-  --text-primary: #101828;
-  --text-secondary: #667085;
-  --accent-primary: #356df3;
-  --accent-hover: #2655cc;
-  --border-subtle: #d0d5dd;
-  --border-hover: #98a2b3;
-  --surface-muted: #f2f4f7;
-}
-
-.dark {
   --bg-primary: #0b0f17;
   --bg-secondary: #111827;
   --text-primary: #f9fafb;
-  --text-secondary: #9ca3af;
+  --text-secondary: #F4F6F8;
   --accent-primary: #356df3;
   --accent-hover: #2655cc;
   --border-subtle: #1f2937;
@@ -35,10 +23,6 @@
 }
 
 html {
-  color-scheme: light;
-}
-
-html.dark {
   color-scheme: dark;
 }
 

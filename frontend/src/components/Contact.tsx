@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { PERSONAL_INFO } from "@/data/portfolioData";
 import {
   Mail,
@@ -9,8 +10,6 @@ import {
   CheckCircle2,
   AlertCircle,
   Loader2,
-  FileText,
-  ExternalLink,
 } from "lucide-react";
 import { GithubIcon, LinkedinIcon } from "@/components/SocialIcons";
 
@@ -45,12 +44,15 @@ export default function Contact() {
     };
     if (isModalOpen) {
       document.body.style.overflow = "hidden";
+      document.documentElement.dataset.modalOpen = "true";
       window.addEventListener("keydown", handleKeyDown);
     } else {
       document.body.style.overflow = "unset";
+      delete document.documentElement.dataset.modalOpen;
     }
     return () => {
       document.body.style.overflow = "unset";
+      delete document.documentElement.dataset.modalOpen;
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [isModalOpen]);
@@ -100,8 +102,9 @@ export default function Contact() {
       }
 
       setIsSuccess(true);
-    } catch (err: any) {
-      setSubmitError(err.message || "Could not send message. Please try again.");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Could not send message. Please try again.";
+      setSubmitError(msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -147,7 +150,7 @@ export default function Contact() {
   ];
 
   return (
-    <section id="contact" className="relative py-20 lg:py-28 bg-[#e4e7ec] dark:bg-[#0b0f17] transition-colors duration-300">
+    <section id="contact" className="relative pt-28 pb-10 lg:pt-40 lg:pb-12 bg-transparent transition-colors duration-300">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Same-Line Row: Left Content & Right 4 Round Buttons */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
@@ -159,7 +162,7 @@ export default function Contact() {
             <h2 className="text-3xl sm:text-4xl lg:text-[2.6rem] font-bold text-[#101828] dark:text-[#f9fafb] tracking-tight leading-tight">
               Let&apos;s Build Something Meaningful
             </h2>
-            <p className="mt-3 text-base sm:text-lg text-[#475467] dark:text-[#9ca3af] leading-relaxed max-w-xl">
+            <p className="mt-3 text-base sm:text-lg text-[#475467] dark:text-[#F4F6F8] leading-relaxed max-w-xl">
               Have an open software engineering role, a technical inquiry, or an interesting project idea? Let&apos;s connect
             </p>
           </div>
@@ -214,25 +217,30 @@ export default function Contact() {
         </div>
       </div>
 
-      {/* Interactive Contact Form Modal Popup */}
-      {isModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
-          onClick={() => setIsModalOpen(false)}
-        >
+      {/* Interactive Contact Form Modal Popup (Portal above Footer & Navbar) */}
+      {isModalOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
           <div
-            className="relative w-full max-w-lg bg-white dark:bg-[#111827] rounded-2xl shadow-2xl border border-[#e4e7ec] dark:border-[#1f2937] p-6 sm:p-8 my-auto"
-            onClick={(e) => e.stopPropagation()}
+            data-lenis-prevent
+            onWheel={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-0 z-50 bg-[#070a10]/75 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 overflow-y-auto overscroll-contain"
+            onClick={() => setIsModalOpen(false)}
           >
+            <div
+              data-lenis-prevent
+              className="relative w-full max-w-lg bg-white dark:bg-[#111827] rounded-2xl shadow-2xl border border-[#e4e7ec] dark:border-white/10 p-6 sm:p-8 my-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-4 border-b border-[#f2f4f7] dark:border-[#1f2937] mb-5">
               <div>
                 <h3 className="text-xl font-bold text-[#101828] dark:text-[#f9fafb] tracking-tight">
                   Send a Direct Message
                 </h3>
-                <p className="text-xs text-[#667085] dark:text-[#9ca3af] mt-0.5">
+                <p className="text-xs text-[#667085] dark:text-[#F4F6F8] mt-0.5">
                   Reach out for roles, project queries, or architecture discussions.
                 </p>
               </div>
@@ -240,7 +248,7 @@ export default function Contact() {
               {/* Close Button */}
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="h-8 w-8 rounded-full bg-[#f8f9fb] dark:bg-[#161e2e] hover:bg-slate-100 dark:hover:bg-[#1f2937] flex items-center justify-center text-[#667085] dark:text-[#9ca3af] hover:text-[#101828] dark:hover:text-white transition-colors border border-[#e4e7ec] dark:border-[#27303f]"
+                className="h-8 w-8 rounded-full bg-[#f8f9fb] dark:bg-[#161e2e] hover:bg-slate-100 dark:hover:bg-[#1f2937] flex items-center justify-center text-[#667085] dark:text-[#F4F6F8] hover:text-[#101828] dark:hover:text-white transition-colors border border-[#e4e7ec] dark:border-[#27303f]"
                 aria-label="Close modal"
               >
                 <X className="h-4 w-4" />
@@ -254,7 +262,7 @@ export default function Contact() {
                   <CheckCircle2 className="h-6 w-6" />
                 </div>
                 <h4 className="text-lg font-bold text-[#101828] dark:text-[#f9fafb]">Message Sent</h4>
-                <p className="mt-1 text-xs text-[#475467] dark:text-[#9ca3af] max-w-sm leading-relaxed">
+                <p className="mt-1 text-xs text-[#475467] dark:text-[#F4F6F8] max-w-sm leading-relaxed">
                   Thank you for reaching out. Your message has been received and I will respond to your inquiry shortly.
                 </p>
                 <button
@@ -273,7 +281,7 @@ export default function Contact() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {/* Name */}
                   <div>
-                    <label className="block text-xs font-mono font-medium text-[#344054] dark:text-[#d1d5db] mb-1.5">
+                    <label className="block text-xs font-mono font-medium text-[#344054] dark:text-[#F4F6F8] mb-1.5">
                       Your Name <span className="text-red-500 dark:text-red-400">*</span>
                     </label>
                     <input
@@ -294,7 +302,7 @@ export default function Contact() {
 
                   {/* Email */}
                   <div>
-                    <label className="block text-xs font-mono font-medium text-[#344054] dark:text-[#d1d5db] mb-1.5">
+                    <label className="block text-xs font-mono font-medium text-[#344054] dark:text-[#F4F6F8] mb-1.5">
                       Your Email <span className="text-red-500 dark:text-red-400">*</span>
                     </label>
                     <input
@@ -316,7 +324,7 @@ export default function Contact() {
 
                 {/* Subject */}
                 <div>
-                  <label className="block text-xs font-mono font-medium text-[#344054] dark:text-[#d1d5db] mb-1.5">
+                  <label className="block text-xs font-mono font-medium text-[#344054] dark:text-[#F4F6F8] mb-1.5">
                     Subject <span className="text-red-500 dark:text-red-400">*</span>
                   </label>
                   <input
@@ -337,7 +345,7 @@ export default function Contact() {
 
                 {/* Message */}
                 <div>
-                  <label className="block text-xs font-mono font-medium text-[#344054] dark:text-[#d1d5db] mb-1.5">
+                  <label className="block text-xs font-mono font-medium text-[#344054] dark:text-[#F4F6F8] mb-1.5">
                     Message <span className="text-red-500 dark:text-red-400">*</span>
                   </label>
                   <textarea
@@ -392,7 +400,8 @@ export default function Contact() {
               </form>
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </section>
   );

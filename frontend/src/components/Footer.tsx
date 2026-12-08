@@ -18,7 +18,7 @@ export default function Footer() {
   ];
 
   return (
-    <footer className="relative bg-[#e4e7ec] dark:bg-[#0b0f17] transition-colors duration-300 overflow-hidden">
+    <footer className="relative bg-transparent transition-colors duration-300 overflow-hidden">
       {/* Full-Height Static Semi-Circular Wave Background (Footer sits inside the wave) */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
         <svg
@@ -35,10 +35,6 @@ export default function Footer() {
               <stop offset="0%" stopColor="#356df3" stopOpacity="0.3" />
               <stop offset="60%" stopColor="#2563eb" stopOpacity="0.16" />
               <stop offset="100%" stopColor="#1e3a8a" stopOpacity="0.1" />
-            </linearGradient>
-            <linearGradient id="footerWaveFrontLight" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#090F1A" stopOpacity="0.97" />
-              <stop offset="100%" stopColor="#090F1A" stopOpacity="1" />
             </linearGradient>
             <linearGradient id="footerWaveFrontDark" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#0f1b33" stopOpacity="0.96" />
@@ -61,7 +57,7 @@ export default function Footer() {
           {/* Front big semi-circle wave body containing footer content */}
           <path
             d="M 0,125 C 320,15 580,15 800,105 C 1020,195 1240,175 1440,85 L 1440,320 L 0,320 Z"
-            className="fill-[url(#footerWaveFrontLight)] dark:fill-[url(#footerWaveFrontDark)]"
+            fill="url(#footerWaveFrontDark)"
           />
 
           {/* Subtle blue crest highlight */}
@@ -76,7 +72,7 @@ export default function Footer() {
       </div>
 
       {/* Footer Content sitting inside the wave */}
-      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-12 sm:pt-28 lg:pt-32 lg:pb-16">
+      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-32 pb-12 sm:pt-40 lg:pt-44 lg:pb-14">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
           {/* Brand & Role - Exactly matching Navbar */}
           <Link
@@ -86,13 +82,13 @@ export default function Footer() {
             <span className="font-bold text-lg sm:text-xl lg:text-2xl text-white dark:text-[#f9fafb] tracking-tight leading-snug">
               Shahnawaz Shaikh
             </span>
-            <span className="text-xs sm:text-sm font-medium text-[#94a3b8] dark:text-[#9ca3af] tracking-normal mt-0.5">
+            <span className="text-xs sm:text-sm font-medium text-[#F4F6F8] dark:text-[#F4F6F8] tracking-normal mt-0.5">
               Software Engineer · Full-Stack &amp; AI
             </span>
           </Link>
 
           {/* Redirections */}
-          <nav className="flex flex-wrap items-center gap-x-6 sm:gap-x-8 gap-y-2 text-sm sm:text-base font-medium text-[#cbd5e1] dark:text-[#9ca3af]">
+          <nav className="flex flex-wrap items-center gap-x-6 sm:gap-x-8 gap-y-2 text-sm sm:text-base font-medium text-[#F4F6F8] dark:text-[#F4F6F8]">
             {navLinks.map((link) => (
               <a
                 key={link.label}
@@ -107,7 +103,7 @@ export default function Footer() {
           {/* Back to top arrow with text below */}
           <button
             onClick={scrollToTop}
-            className="group flex flex-col items-center gap-1.5 text-[#cbd5e1] dark:text-[#9ca3af] hover:text-white transition-colors self-start md:self-auto cursor-pointer"
+            className="group flex flex-col items-center gap-1.5 text-[#F4F6F8] dark:text-[#F4F6F8] hover:text-white transition-colors self-start md:self-auto cursor-pointer"
             aria-label="Back to top"
           >
             <div className="p-2.5 rounded-full border border-white/15 dark:border-[#1f2937] bg-white/5 dark:bg-[#111827] group-hover:bg-white/10 dark:group-hover:bg-[#161e2e] group-hover:border-[#356df3] group-hover:-translate-y-0.5 transition-all shadow-2xs">

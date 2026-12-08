@@ -20,6 +20,7 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 export default function Experience() {
   const [items, setItems] = useState<ExperienceItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const wrapperRefs = useRef<(HTMLDivElement | null)[]>([]);
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   const updateStackDepth = useCallback(() => {
@@ -28,36 +29,51 @@ export default function Experience() {
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     if (prefersReduced) {
+      wrapperRefs.current.forEach((el) => {
+        if (el) el.style.opacity = "1";
+      });
       cardRefs.current.forEach((el) => {
-        if (el) {
-          el.style.transform = "scale(1)";
-          el.style.opacity = "1";
-        }
+        if (el) el.style.transform = "scale(1)";
       });
       return;
     }
 
     cardRefs.current.forEach((el, idx) => {
+      const wrapper = wrapperRefs.current[idx];
       if (!el) return;
+      el.style.opacity = "1";
+
       const nextEl = cardRefs.current[idx + 1];
       if (!nextEl) {
         el.style.transform = "scale(1)";
-        el.style.opacity = "1";
+        if (wrapper) wrapper.style.opacity = "1";
         return;
       }
 
+      // Scale down the card directly behind the incoming card while keeping it 100% opaque
       const currentRect = el.getBoundingClientRect();
       const nextRect = nextEl.getBoundingClientRect();
       const overlapStart = currentRect.bottom;
       const overlapEnd = currentRect.top + 24;
       const raw = (overlapStart - nextRect.top) / Math.max(1, overlapStart - overlapEnd);
       const progress = Math.max(0, Math.min(1, raw));
-
-      // Gently scale down and slightly dim the card as the next card overlaps it
-      const scale = 1 - progress * 0.05;
-      const opacity = 1 - progress * 0.22;
+      const scale = 1 - progress * 0.04;
       el.style.transform = `scale(${scale.toFixed(4)})`;
-      el.style.opacity = opacity.toFixed(3);
+
+      // Hide cards that are 2+ layers behind well before card +2 overlaps card +1
+      const next2El = cardRefs.current[idx + 2];
+      if (wrapper) {
+        if (!next2El) {
+          wrapper.style.opacity = "1";
+        } else {
+          const next2Rect = next2El.getBoundingClientRect();
+          const fadeStart = nextRect.bottom;
+          const fadeEnd = nextRect.top + 110;
+          const rawFade = (fadeStart - next2Rect.top) / Math.max(1, fadeStart - fadeEnd);
+          const fadeProgress = Math.max(0, Math.min(1, rawFade));
+          wrapper.style.opacity = (1 - fadeProgress).toFixed(3);
+        }
+      }
     });
   }, []);
 
@@ -83,6 +99,7 @@ export default function Experience() {
   }, []);
 
   useEffect(() => {
+    wrapperRefs.current = wrapperRefs.current.slice(0, items.length);
     cardRefs.current = cardRefs.current.slice(0, items.length);
     let rafId: number | null = null;
 
@@ -106,7 +123,7 @@ export default function Experience() {
   }, [updateStackDepth, items.length, loading]);
 
   return (
-    <section id="experience" className="relative py-20 lg:py-28 bg-[#e4e7ec] dark:bg-[#0b0f17] transition-colors duration-300">
+    <section id="experience" className="relative py-20 lg:py-28 bg-transparent transition-colors duration-300">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="max-w-2xl mb-12 sm:mb-16">
@@ -120,11 +137,11 @@ export default function Experience() {
 
         {/* Experience Timeline */}
         {loading ? (
-          <div className="py-12 text-center text-sm text-[#667085] dark:text-[#9ca3af] bg-white dark:bg-[#111827] border border-[#e4e7ec] dark:border-[#1f2937] rounded-2xl">
+          <div className="py-12 text-center text-sm text-[#667085] dark:text-[#F4F6F8] bg-white dark:bg-[#111827] border border-[#e4e7ec] dark:border-[#1f2937] rounded-2xl">
             Loading experience...
           </div>
         ) : items.length === 0 ? (
-          <div className="py-12 text-center text-sm text-[#667085] dark:text-[#9ca3af] bg-white dark:bg-[#111827] border border-[#e4e7ec] dark:border-[#1f2937] rounded-2xl">
+          <div className="py-12 text-center text-sm text-[#667085] dark:text-[#F4F6F8] bg-white dark:bg-[#111827] border border-[#e4e7ec] dark:border-[#1f2937] rounded-2xl">
             No Exp added yet
           </div>
         ) : (
@@ -132,7 +149,10 @@ export default function Experience() {
           {items.map((exp, idx) => (
             <div
               key={exp._id || exp.id || idx}
-              className="sticky group"
+              ref={(el) => {
+                wrapperRefs.current[idx] = el;
+              }}
+              className="sticky group will-change-[opacity]"
               style={{
                 top: `${108 + idx * 18}px`,
                 zIndex: idx + 1,
@@ -157,14 +177,14 @@ export default function Experience() {
                       {exp.role}
                     </h3>
 
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 text-sm text-[#475467] dark:text-[#9ca3af]">
-                      <span className="font-semibold text-[#101828] dark:text-[#d1d5db] flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 text-sm text-[#475467] dark:text-[#F4F6F8]">
+                      <span className="font-semibold text-[#101828] dark:text-[#F4F6F8] flex items-center gap-1.5">
                         {exp.organization}
                       </span>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1.5 text-xs font-mono font-medium text-[#475467] dark:text-[#d1d5db] bg-[#f8f9fb] dark:bg-[#161e2e] px-3 py-1.5 rounded-md border border-[#e4e7ec] dark:border-[#27303f] self-start">
+                  <div className="flex items-center gap-1.5 text-xs font-mono font-medium text-[#475467] dark:text-[#F4F6F8] bg-[#f8f9fb] dark:bg-[#161e2e] px-3 py-1.5 rounded-md border border-[#e4e7ec] dark:border-[#27303f] self-start">
                     <span>{exp.period}</span>
                   </div>
                 </div>
@@ -176,7 +196,7 @@ export default function Experience() {
                   </h4>
                   <ul className="space-y-2.5">
                     {exp.responsibilities.map((resp, rIdx) => (
-                      <li key={rIdx} className="flex items-start gap-2.5 text-sm text-[#344054] dark:text-[#d1d5db] leading-relaxed">
+                      <li key={rIdx} className="flex items-start gap-2.5 text-sm text-[#344054] dark:text-[#F4F6F8] leading-relaxed">
                         <CheckCircle2 className="h-4 w-4 text-[#356df3] shrink-0 mt-0.5" />
                         <span>{resp}</span>
                       </li>
@@ -191,7 +211,7 @@ export default function Experience() {
                     {exp.technologies.map((tech) => (
                       <span
                         key={tech}
-                        className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-[#f8f9fb] dark:bg-[#161e2e] text-[#344054] dark:text-[#d1d5db] border border-[#e4e7ec] dark:border-[#27303f]"
+                        className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-[#f8f9fb] dark:bg-[#161e2e] text-[#344054] dark:text-[#F4F6F8] border border-[#e4e7ec] dark:border-[#27303f]"
                       >
                         {tech}
                       </span>

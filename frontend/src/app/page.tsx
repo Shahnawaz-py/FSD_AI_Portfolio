@@ -1,5 +1,6 @@
 import Navbar from "@/components/Navbar";
 import SmoothScroll from "@/components/SmoothScroll";
+import ScrollBackground from "@/components/ScrollBackground";
 import Hero from "@/components/Hero";
 import About from "@/components/About";
 import Skills from "@/components/Skills";
@@ -11,13 +12,16 @@ import Footer from "@/components/Footer";
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-[#e4e7ec] dark:bg-[#0b0f17] text-[#101828] dark:text-[#f9fafb] selection:bg-[#356df3]/20 dark:selection:bg-[#356df3]/30 selection:text-[#356df3] dark:selection:text-white transition-colors duration-300">
+    <div className="relative min-h-screen bg-[#e4e7ec] dark:bg-[#0b0f17] text-[#101828] dark:text-[#f9fafb] selection:bg-[#356df3]/20 dark:selection:bg-[#356df3]/30 selection:text-[#356df3] dark:selection:text-white transition-colors duration-300">
+      {/* Fixed Full-Portfolio Scrolling Landscape Background (Light / Dark) */}
+      <ScrollBackground />
+
       <SmoothScroll />
       {/* Sticky Navigation Bar */}
       <Navbar />
 
       {/* Main Content Sections */}
-      <main>
+      <main className="relative z-10">
         <Hero />
         <About />
         <Skills />
@@ -28,7 +32,9 @@ export default function Home() {
       </main>
 
       {/* Footer */}
-      <Footer />
+      <div className="relative z-10">
+        <Footer />
+      </div>
     </div>
   );
 }
