@@ -102,55 +102,6 @@ Portfolio-Nex-Made/
 
 ---
 
-## Getting Started
-
-### Prerequisites
-- **Node.js** (v18+ recommended)
-- **MongoDB** (local instance or MongoDB Atlas URI)
-
-### 1. Backend Setup (`backend/`)
-
-```bash
-cd backend
-npm install
-```
-
-Create a `.env` file inside `backend/` (you can copy `backend/.env.example`):
-
-```env
-PORT=5000
-MONGO_URI=mongodb://127.0.0.1:27017/portfolio
-JWT_SECRET=your_jwt_secret_key
-ADMIN_EMAIL=admin@shahnawaz.dev
-ADMIN_PASSWORD=your_secure_password
-CORS_ORIGIN=http://localhost:3000
-```
-
-Start the Express server:
-
-```bash
-npm run dev
-```
-
-The API will run at `http://localhost:5000`.
-
-### 2. Frontend Setup (`frontend/`)
-
-Open a new terminal:
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-*(Optional)* If your backend runs on a different URL, set `NEXT_PUBLIC_API_URL` in `frontend/.env.local` (defaults to `http://localhost:5000/api`).
-
-- **Public Portfolio**: `http://localhost:3000`
-- **Admin Panel**: `http://localhost:3000/admin`
-
----
-
 ## API Endpoints
 
 | Resource | Endpoint | Methods | Access |
