@@ -61,8 +61,10 @@ export const PERSONAL_INFO = {
   technicalIdentity: "Full-Stack Development · Backend Engineering · AI Applications",
   availability: "Available for Full-Time Roles & Internships",
   email: "shahnawaz.swe@gmail.com",
-  linkedin: "https://linkedin.com",
-  github: "https://github.com",
+  linkedin: "https://www.linkedin.com/in/shahnawaz-shaikh3",
+  github: "https://github.com/Shahnawaz-py",
+  whatsapp:
+    "https://wa.me/918268361381?text=Hi%20Shahnawaz,%20I%20saw%20your%20software%20engineering%20portfolio!",
   resumeUrl: "#contact",
   location: "India (Open to Remote & Relocation)",
 };

@@ -132,7 +132,7 @@ export default function Contact() {
     {
       id: "whatsapp",
       label: "WhatsApp",
-      href: "https://wa.me/?text=Hi%20Shahnawaz,%20I%20saw%20your%20software%20engineering%20portfolio!",
+      href: PERSONAL_INFO.whatsapp,
       isExternal: true,
       icon: <WhatsAppIcon className="h-9 w-9 sm:h-11 sm:w-11 text-[#25D366] group-hover:scale-110 transition-transform" />,
       hoverBorder: "hover:border-[#25D366] hover:shadow-md",
