@@ -31,7 +31,7 @@ const DEFAULT_ABOUT: AboutData = {
     { label: "Primary Focus", value: "Scalable AI Powered Web Applications" },
     { label: "Recent Experience", value: "SDE Intern & Freelancer" },
     { label: "Core Stack", value: "JavaScript, TypeScript, Python & PostgreSQL" },
-    { label: "Academic Background", value: "Bachelor's in Computer Science (2024 – 2027)" },
+    { label: "Academic Background", value: "Bachelor's in Computer Science (2024 to 2027)" },
     { label: "Projects Deployed", value: "10+ Production & Side Projects" },
     { label: "Work Availability", value: "Immediate Start (Remote & Relocation)" },
     { label: "Location", value: "Mumbai, India" },

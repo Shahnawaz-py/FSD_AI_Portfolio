@@ -83,7 +83,7 @@ export default function Footer() {
               Shahnawaz Shaikh
             </span>
             <span className="text-xs sm:text-sm font-medium text-[#F4F6F8] dark:text-[#F4F6F8] tracking-normal mt-0.5">
-              Software Engineer · Full-Stack &amp; AI
+              Software Engineer, Full-Stack &amp; AI
             </span>
           </Link>
 

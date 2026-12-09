@@ -24,6 +24,8 @@
 
 html {
   color-scheme: dark;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 body {
@@ -33,6 +35,17 @@ body {
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input,
+textarea,
+select,
+[contenteditable="true"],
+[data-allow-select="true"] {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 /* Editorial Card & Surface Styles */

@@ -55,6 +55,12 @@ export default function RootLayout({
     >
       <head>
         <link
+          rel="preload"
+          as="fetch"
+          href="/3dmodel/Meshy_AI_Chatbot_Conversations_0925062731_texture.glb"
+          crossOrigin="anonymous"
+        />
+        <link
           rel="stylesheet"
           type="text/css"
           href="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/devicon.min.css"

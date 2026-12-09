@@ -241,7 +241,7 @@ export default function Contact() {
                   Send a Direct Message
                 </h3>
                 <p className="text-xs text-[#667085] dark:text-[#F4F6F8] mt-0.5">
-                  Reach out for roles, project queries, or architecture discussions.
+                  Reach out for roles, project queries, or architecture discussions
                 </p>
               </div>
 

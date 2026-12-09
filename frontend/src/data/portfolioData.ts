@@ -321,7 +321,7 @@ export const EXPERIENCE_DATA: ExperienceItem[] = [
     id: "exp-1",
     role: "MERN Stack Developer Intern",
     organization: "Nexcore Alliance LLP",
-    period: "2024 – Present",
+    period: "2024 to Present",
     location: "Remote / Hybrid",
     workMode: "Internship",
     responsibilities: [
@@ -336,7 +336,7 @@ export const EXPERIENCE_DATA: ExperienceItem[] = [
     id: "exp-2",
     role: "Freelance Software Developer",
     organization: "Independent Client Work",
-    period: "2023 – 2024",
+    period: "2023 to 2024",
     location: "Remote",
     workMode: "Client Projects",
     responsibilities: [
@@ -354,7 +354,7 @@ export const ACADEMICS_DATA: AcademicItem[] = [
     id: "acad-1",
     qualification: "B.Sc. Computer Science",
     institution: "University Affiliated College",
-    duration: "2024 – 2027",
+    duration: "2024 to 2027",
     status: "Undergraduate / Final-Year Student",
     relevantSubjects: [
       "Data Structures & Algorithms",

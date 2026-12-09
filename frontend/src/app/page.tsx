@@ -1,5 +1,6 @@
 import Navbar from "@/components/Navbar";
 import SmoothScroll from "@/components/SmoothScroll";
+import SelectionGuard from "@/components/SelectionGuard";
 import ScrollBackground from "@/components/ScrollBackground";
 import Hero from "@/components/Hero";
 import About from "@/components/About";
@@ -17,6 +18,7 @@ export default function Home() {
       <ScrollBackground />
 
       <SmoothScroll />
+      <SelectionGuard />
       {/* Sticky Navigation Bar */}
       <Navbar />
 

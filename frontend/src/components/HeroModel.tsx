@@ -10,6 +10,7 @@ const MODEL_PATH = "/3dmodel/Meshy_AI_Chatbot_Conversations_0925062731_texture.g
 export default function HeroModel() {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [progress, setProgress] = useState(0);
   const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
@@ -89,9 +90,18 @@ export default function HeroModel() {
         root.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
 
         modelGroup.add(root);
+        setProgress(100);
         setLoaded(true);
       },
-      undefined,
+      (xhr) => {
+        if (isDisposed) return;
+        // Fallback byte estimate (~5.72 MB) when Content-Length header is absent
+        const total = xhr.total > 0 ? xhr.total : 6000000;
+        if (xhr.loaded > 0) {
+          const pct = Math.min(99, Math.round((xhr.loaded / total) * 100));
+          setProgress((prev) => (pct > prev ? pct : prev));
+        }
+      },
       () => {
         if (!isDisposed) {
           setHasError(true);
@@ -156,14 +166,97 @@ export default function HeroModel() {
       {/* Interactive WebGL Canvas */}
       <div
         ref={containerRef}
-        className="relative z-10 w-full h-full cursor-grab active:cursor-grabbing"
+        className={`relative z-10 w-full h-full cursor-grab active:cursor-grabbing transition-opacity duration-500 ease-out ${
+          loaded ? "opacity-100" : "opacity-0"
+        }`}
         aria-label="Interactive 3D AI Model"
       />
 
-      {/* Loading Indicator */}
-      {!loaded && !hasError && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <div className="h-24 w-24 rounded-full border border-[#356df3]/30 bg-[#111827]/60 backdrop-blur-sm animate-pulse" />
+      {/* Silhouette Progress Loader */}
+      {!hasError && (
+        <div
+          aria-hidden={loaded}
+          className={`pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center transition-opacity duration-500 ease-out ${
+            loaded ? "opacity-0" : "opacity-100"
+          }`}
+        >
+          <div className="h-[82%] aspect-[204/228] flex items-center justify-center">
+            <svg viewBox="18 8 204 228" className="w-full h-full overflow-visible" fill="none">
+              <defs>
+                <g id="heroBotSilhouette">
+                  {/* Left Chat Bubble */}
+                  <rect x="26" y="24" width="54" height="36" rx="14" />
+                  <path d="M 48 58 L 58 68 L 62 56 Z" />
+                  {/* Right Chat Bubble */}
+                  <rect x="148" y="14" width="66" height="44" rx="16" />
+                  <path d="M 162 56 L 154 68 L 172 56 Z" />
+                  {/* Robot Head */}
+                  <rect x="74" y="82" width="92" height="72" rx="34" />
+                  {/* Ear Pods */}
+                  <rect x="64" y="106" width="12" height="24" rx="6" />
+                  <rect x="164" y="106" width="12" height="24" rx="6" />
+                  {/* Floating Tapered Torso */}
+                  <path d="M 88 164 C 88 158, 152 158, 152 164 C 152 198, 134 226, 120 228 C 106 226, 88 198, 88 164 Z" />
+                </g>
+
+                <clipPath id="heroBotFillClip">
+                  <rect
+                    x="0"
+                    y={232 - ((232 - 12) * progress) / 100}
+                    width="240"
+                    height={((232 - 12) * progress) / 100 + 12}
+                  />
+                </clipPath>
+
+                <linearGradient id="heroBotFillGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#60a5fa" stopOpacity="0.92" />
+                  <stop offset="55%" stopColor="#356df3" stopOpacity="0.85" />
+                  <stop offset="100%" stopColor="#1d4ed8" stopOpacity="0.92" />
+                </linearGradient>
+              </defs>
+
+              {/* Dim Base Silhouette */}
+              <use
+                href="#heroBotSilhouette"
+                fill="#111827"
+                fillOpacity="0.65"
+                stroke="#356df3"
+                strokeOpacity="0.3"
+                strokeWidth="1.6"
+              />
+
+              {/* Rising Blue Progress Fill */}
+              <g clipPath="url(#heroBotFillClip)">
+                <use
+                  href="#heroBotSilhouette"
+                  fill="url(#heroBotFillGrad)"
+                  stroke="#93c5fd"
+                  strokeOpacity="0.85"
+                  strokeWidth="1.6"
+                />
+                <rect x="88" y="96" width="64" height="44" rx="18" fill="#060d1f" fillOpacity="0.72" />
+                <circle cx="107" cy="116" r="4.5" fill="#93c5fd" />
+                <circle cx="133" cy="116" r="4.5" fill="#93c5fd" />
+                <path
+                  d="M 113 127 Q 120 133 127 127"
+                  stroke="#93c5fd"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                />
+                <circle cx="43" cy="42" r="2.2" fill="#e0f2fe" />
+                <circle cx="53" cy="42" r="2.2" fill="#e0f2fe" />
+                <circle cx="63" cy="42" r="2.2" fill="#e0f2fe" />
+                <circle cx="169" cy="36" r="2.6" fill="#e0f2fe" />
+                <circle cx="181" cy="36" r="2.6" fill="#e0f2fe" />
+                <circle cx="193" cy="36" r="2.6" fill="#e0f2fe" />
+              </g>
+            </svg>
+          </div>
+
+          <div className="mt-1 flex items-center gap-2 px-3 py-1 rounded-full border border-white/[0.08] bg-[#0b1220]/80 backdrop-blur-sm text-xs font-mono tabular-nums text-[#F4F6F8]/85">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#356df3] animate-pulse" />
+            <span>Loading 3D Model ({progress}%)</span>
+          </div>
         </div>
       )}
 
