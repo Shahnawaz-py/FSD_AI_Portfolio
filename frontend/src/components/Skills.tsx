@@ -209,8 +209,21 @@ export default function Skills() {
 
         {/* Individual Skills Grid with Larger Icons, Names & Expertise Level */}
         {loading ? (
-          <div className="py-12 text-center text-sm text-[#667085] dark:text-[#F4F6F8] bg-white dark:bg-[#111827] border border-[#e4e7ec] dark:border-[#1f2937] rounded-2xl">
-            Loading skills...
+          <div
+            className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-5 animate-pulse"
+            aria-busy="true"
+            aria-label="Loading skills"
+          >
+            {Array.from({ length: 12 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="p-4 h-[172px] w-full rounded-2xl bg-white/6 backdrop-blur-md border border-white/14 flex flex-col items-center justify-center gap-2.5"
+              >
+                <div className="h-14 w-14 rounded-2xl bg-white/12 mb-1" />
+                <div className="h-4 w-20 rounded bg-white/12" />
+                <div className="h-3 w-14 rounded bg-white/8" />
+              </div>
+            ))}
           </div>
         ) : filteredSkills.length === 0 ? (
           <div className="py-12 text-center text-sm text-[#667085] dark:text-[#F4F6F8] bg-white dark:bg-[#111827] border border-[#e4e7ec] dark:border-[#1f2937] rounded-2xl">
@@ -246,20 +259,20 @@ export default function Skills() {
                   }
                 >
                   <div
-                    className="editorial-card p-4 h-[172px] w-full bg-white dark:bg-[#111827] border border-[#e4e7ec] dark:border-[#1f2937] rounded-2xl hover:border-[#356df3]/60 hover:-translate-y-1.5 transition-all duration-200 shadow-2xs group flex flex-col items-center justify-center text-center gap-2"
+                    className="p-4 h-[172px] w-full rounded-2xl bg-white/6 backdrop-blur-md border border-white/14 hover:bg-white/11 hover:border-[#356df3]/60 hover:-translate-y-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.3)] inset-shadow-xs inset-shadow-white/15 transition-[transform,background-color,border-color,box-shadow] duration-200 ease-out group flex flex-col items-center justify-center text-center gap-2"
                   >
                     {/* Devicon Logo Container */}
-                    <div className="h-14 w-14 rounded-2xl bg-[#f8f9fb] dark:bg-[#f3f4f6] border border-[#e4e7ec] dark:border-[#374151] group-hover:bg-white group-hover:border-[#356df3]/50 group-hover:shadow-xs transition-all flex items-center justify-center shrink-0 mb-1">
+                    <div className="h-14 w-14 rounded-2xl bg-white/90 backdrop-blur-sm border border-white/30 group-hover:bg-white group-hover:border-[#356df3]/60 shadow-sm transition-[background-color,border-color,box-shadow] duration-200 flex items-center justify-center shrink-0 mb-1">
                       <SkillIcon logoKey={skill.logo || skill.id || skill.name} name={skill.name} />
                     </div>
 
                     {/* Name of Skill */}
-                    <h3 className="text-sm sm:text-[15px] font-bold text-[#101828] dark:text-[#f9fafb] group-hover:text-[#356df3] dark:group-hover:text-[#60a5fa] transition-colors tracking-tight line-clamp-1 w-full">
+                    <h3 className="text-sm sm:text-[15px] font-bold text-[#f9fafb] group-hover:text-[#60a5fa] transition-colors tracking-tight line-clamp-1 w-full">
                       {skill.name}
                     </h3>
 
                     {/* Expertise Level in Brackets */}
-                    <span className="text-[11px] sm:text-xs font-mono text-[#667085] dark:text-[#F4F6F8] group-hover:text-[#356df3] dark:group-hover:text-[#60a5fa] transition-colors">
+                    <span className="text-[11px] sm:text-xs font-mono text-[#F4F6F8] group-hover:text-[#60a5fa] transition-colors">
                       ({skill.level === "Advanced" ? "advance" : skill.level.toLowerCase()})
                     </span>
                   </div>

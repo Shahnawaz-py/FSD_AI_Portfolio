@@ -34,8 +34,8 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
 export default function AdminPage() {
   const [token, setToken] = useState<string | null>(null);
-  const [email, setEmail] = useState("admin@shahnawaz.dev");
-  const [password, setPassword] = useState("admin123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState("");
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
@@ -454,6 +454,7 @@ export default function AdminPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
+                placeholder="Enter admin email"
                 className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#d0d5dd] rounded-lg focus:outline-none focus:border-[#356df3] focus:ring-2 focus:ring-blue-100"
               />
             </div>
@@ -465,6 +466,7 @@ export default function AdminPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
+                placeholder="Enter password"
                 className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#d0d5dd] rounded-lg focus:outline-none focus:border-[#356df3] focus:ring-2 focus:ring-blue-100"
               />
             </div>
@@ -477,12 +479,6 @@ export default function AdminPage() {
               {isLoggingIn ? "Authenticating..." : "Sign In to Admin Panel"}
             </button>
           </form>
-
-          <div className="mt-6 pt-4 border-t border-[#f2f4f7] text-center">
-            <span className="text-xs text-[#667085]">
-              Default login: <code className="bg-[#f8f9fb] px-1 py-0.5 rounded text-[#101828]">admin@shahnawaz.dev</code> / <code className="bg-[#f8f9fb] px-1 py-0.5 rounded text-[#101828]">admin123</code>
-            </span>
-          </div>
         </div>
       </div>
     );

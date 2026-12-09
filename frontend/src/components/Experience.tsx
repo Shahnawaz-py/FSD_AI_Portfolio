@@ -50,29 +50,20 @@ export default function Experience() {
         return;
       }
 
-      // Scale down the card directly behind the incoming card while keeping it 100% opaque
+      // Scale down and fade out the covered card as the next card rises to overlap it
       const currentRect = el.getBoundingClientRect();
       const nextRect = nextEl.getBoundingClientRect();
       const overlapStart = currentRect.bottom;
       const overlapEnd = currentRect.top + 24;
       const raw = (overlapStart - nextRect.top) / Math.max(1, overlapStart - overlapEnd);
       const progress = Math.max(0, Math.min(1, raw));
-      const scale = 1 - progress * 0.04;
+      const scale = 1 - progress * 0.05;
       el.style.transform = `scale(${scale.toFixed(4)})`;
 
-      // Hide cards that are 2+ layers behind well before card +2 overlaps card +1
-      const next2El = cardRefs.current[idx + 2];
       if (wrapper) {
-        if (!next2El) {
-          wrapper.style.opacity = "1";
-        } else {
-          const next2Rect = next2El.getBoundingClientRect();
-          const fadeStart = nextRect.bottom;
-          const fadeEnd = nextRect.top + 110;
-          const rawFade = (fadeStart - next2Rect.top) / Math.max(1, fadeStart - fadeEnd);
-          const fadeProgress = Math.max(0, Math.min(1, rawFade));
-          wrapper.style.opacity = (1 - fadeProgress).toFixed(3);
-        }
+        // Fade covered card cleanly to 0 before the incoming card settles at top: 108px
+        const fadeProgress = Math.max(0, Math.min(1, (progress - 0.35) / 0.55));
+        wrapper.style.opacity = (1 - fadeProgress).toFixed(3);
       }
     });
   }, []);
@@ -137,8 +128,36 @@ export default function Experience() {
 
         {/* Experience Timeline */}
         {loading ? (
-          <div className="py-12 text-center text-sm text-[#667085] dark:text-[#F4F6F8] bg-white dark:bg-[#111827] border border-[#e4e7ec] dark:border-[#1f2937] rounded-2xl">
-            Loading experience...
+          <div
+            className="relative border-l border-[#374151] ml-3 sm:ml-6 pl-6 sm:pl-10 space-y-12 animate-pulse"
+            aria-busy="true"
+            aria-label="Loading experience"
+          >
+            {[0, 1].map((idx) => (
+              <div key={idx} className="relative">
+                <div className="absolute -left-6 sm:-left-10 top-10 -translate-x-1/2 h-5 w-5 rounded-full bg-[#0b0f17] border-2 border-[#356df3]/50" />
+                <div className="rounded-xl bg-[#111827]/90 border border-white/10 p-6 sm:p-8">
+                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 pb-5 border-b border-white/8">
+                    <div className="space-y-2">
+                      <div className="h-6 w-52 rounded bg-white/10" />
+                      <div className="h-4 w-36 rounded bg-white/8" />
+                    </div>
+                    <div className="h-7 w-32 rounded-md bg-white/8" />
+                  </div>
+                  <div className="mt-5 space-y-2.5">
+                    <div className="h-3.5 w-44 rounded bg-white/8 mb-3" />
+                    <div className="h-4 w-full rounded bg-white/6" />
+                    <div className="h-4 w-11/12 rounded bg-white/6" />
+                    <div className="h-4 w-4/5 rounded bg-white/6" />
+                  </div>
+                  <div className="mt-6 pt-5 border-t border-white/8 flex flex-wrap gap-2">
+                    {[0, 1, 2, 3].map((chip) => (
+                      <div key={chip} className="h-7 w-20 rounded-md bg-white/6" />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         ) : items.length === 0 ? (
           <div className="py-12 text-center text-sm text-[#667085] dark:text-[#F4F6F8] bg-white dark:bg-[#111827] border border-[#e4e7ec] dark:border-[#1f2937] rounded-2xl">
@@ -154,7 +173,7 @@ export default function Experience() {
               }}
               className="sticky group will-change-[opacity]"
               style={{
-                top: `${108 + idx * 18}px`,
+                top: "108px",
                 zIndex: idx + 1,
               }}
             >

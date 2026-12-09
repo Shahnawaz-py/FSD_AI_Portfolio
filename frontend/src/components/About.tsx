@@ -76,6 +76,7 @@ function TypewriterText({
 
 export default function About() {
   const [about, setAbout] = useState<AboutData>(DEFAULT_ABOUT);
+  const [loading, setLoading] = useState(true);
   const [isVisible, setIsVisible] = useState(false);
   const [paraTypedCount, setParaTypedCount] = useState(0);
   const [tableTypedCount, setTableTypedCount] = useState(0);
@@ -83,7 +84,7 @@ export default function About() {
 
   useEffect(() => {
     const el = contentRef.current;
-    if (!el) return;
+    if (!el || loading) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -98,7 +99,7 @@ export default function About() {
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [loading]);
 
   useEffect(() => {
     fetch(`${API_BASE}/about`)
@@ -121,7 +122,10 @@ export default function About() {
           });
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        setLoading(false);
+      });
   }, []);
 
   // Group summaryItems into pairs for 2-column rows and compute cumulative character offsets
@@ -204,18 +208,30 @@ export default function About() {
               </h2>
             </div>
 
-            <div className="space-y-5 text-base sm:text-lg text-[#344054] dark:text-[#F4F6F8] leading-relaxed">
-              {about.paragraphs.map((para, idx) => (
-                <p key={idx} className="leading-relaxed">
-                  <TypewriterText
-                    text={para}
-                    typedGlobalCount={paraTypedCount}
-                    startOffset={paraOffsets[idx]}
-                    totalGlobalChars={totalParaChars}
-                  />
-                </p>
-              ))}
-            </div>
+            {loading ? (
+              <div className="space-y-5 animate-pulse" aria-busy="true" aria-label="Loading about details">
+                {[0, 1, 2, 3].map((pIdx) => (
+                  <div key={pIdx} className="space-y-2.5">
+                    <div className="h-4 w-full rounded bg-white/10" />
+                    <div className="h-4 w-11/12 rounded bg-white/8" />
+                    <div className="h-4 w-4/5 rounded bg-white/6" />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="space-y-5 text-base sm:text-lg text-[#344054] dark:text-[#F4F6F8] leading-relaxed">
+                {about.paragraphs.map((para, idx) => (
+                  <p key={idx} className="leading-relaxed">
+                    <TypewriterText
+                      text={para}
+                      typedGlobalCount={paraTypedCount}
+                      startOffset={paraOffsets[idx]}
+                      totalGlobalChars={totalParaChars}
+                    />
+                  </p>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Right Column: Fast Facts Engineering Specification Grid */}
@@ -231,6 +247,23 @@ export default function About() {
               </div>
 
               {/* 2x4 Specification Key-Value Grid */}
+              {loading ? (
+                <div className="divide-y divide-white/8 animate-pulse">
+                  {[0, 1, 2, 3].map((rIdx) => (
+                    <div
+                      key={rIdx}
+                      className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-white/8"
+                    >
+                      {[0, 1].map((cIdx) => (
+                        <div key={cIdx} className="p-4 sm:p-5 space-y-2">
+                          <div className="h-3.5 w-24 rounded bg-white/10" />
+                          <div className="h-4 w-32 rounded bg-white/6" />
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              ) : (
               <div className="divide-y divide-[#f2f4f7] dark:divide-[#1f2937]">
                 {rows.map((row, rIdx) => (
                   <div
@@ -260,6 +293,7 @@ export default function About() {
                   </div>
                 ))}
               </div>
+              )}
             </div>
           </div>
         </div>

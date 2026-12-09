@@ -285,8 +285,26 @@ export default function Projects() {
 
         {/* Compact Responsive Project Grid with Expandable Cards */}
         {loading ? (
-          <div className="py-12 text-center text-sm text-[#667085] dark:text-[#F4F6F8] bg-white dark:bg-[#111827] border border-[#e4e7ec] dark:border-[#1f2937] rounded-2xl">
-            Loading projects...
+          <div
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 py-2 animate-pulse"
+            aria-busy="true"
+            aria-label="Loading projects"
+          >
+            {[0, 1, 2].map((idx) => (
+              <div
+                key={idx}
+                className="h-[310px] sm:h-[325px] rounded-xl bg-[#111827]/90 border border-white/10 overflow-hidden flex flex-col justify-between p-4"
+              >
+                <div className="h-5 w-24 rounded-md bg-white/8" />
+                <div className="space-y-2.5 my-auto px-2">
+                  <div className="h-5 w-3/4 mx-auto rounded bg-white/8" />
+                  <div className="h-3 w-1/2 mx-auto rounded bg-white/6" />
+                </div>
+                <div className="flex justify-end">
+                  <div className="h-9 w-48 rounded-xl bg-white/8 border border-white/10" />
+                </div>
+              </div>
+            ))}
           </div>
         ) : filteredProjects.length === 0 ? (
           <div className="py-12 text-center text-sm text-[#667085] dark:text-[#F4F6F8] bg-white dark:bg-[#111827] border border-[#e4e7ec] dark:border-[#1f2937] rounded-2xl">
@@ -314,9 +332,15 @@ export default function Projects() {
                   {/* 1. Full-Card Visual (Default resting view) */}
                   {renderProjectVisual(project)}
 
-                  {/* 2. Smooth Bottom-to-Top Clipped Hover Drawer (Stopped cleanly above the 60px bottom dock) */}
-                  <div className="absolute inset-x-0 top-0 bottom-[60px] z-10 overflow-hidden pointer-events-none">
-                    <div className="h-full w-full bg-gradient-to-b from-[#0b0f17]/94 via-[#0b0f17]/92 to-[#0b0f17]/98 backdrop-blur-md px-5 pt-11 pb-3 flex flex-col justify-start translate-y-full opacity-0 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100 transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]">
+                  {/* 2a. Full-Card Blackout Backdrop on Hover */}
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 z-10 bg-[#05070c]/96 backdrop-blur-md opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-500 ease-out pointer-events-none"
+                  />
+
+                  {/* 2b. Slow Silky Bottom-to-Top Description Glide (Clipped above 60px bottom dock) */}
+                  <div className="absolute inset-x-0 top-0 bottom-[60px] z-15 overflow-hidden pointer-events-none">
+                    <div className="h-full w-full px-5 pt-11 pb-3 flex flex-col justify-start translate-y-full opacity-0 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100 transition-[transform,opacity] duration-[850ms] ease-[cubic-bezier(0.16,1,0.3,1)]">
                       <h3 className="text-base sm:text-lg font-bold text-[#f9fafb] tracking-tight leading-snug line-clamp-1">
                         {project.title}
                       </h3>
@@ -327,8 +351,8 @@ export default function Projects() {
                     </div>
                   </div>
 
-                  {/* 3. Unified Segmented Action Dock (Bottom-right, zero overlap with hover drawer) */}
-                  <div className="relative z-20 h-[60px] px-4 flex items-center justify-end shrink-0 bg-gradient-to-t from-[#090d16] via-[#090d16]/85 to-transparent">
+                  {/* 3. Unified Segmented Action Dock (Pinned bottom-right above blackout layer) */}
+                  <div className="relative z-20 h-[60px] px-4 flex items-center justify-end shrink-0">
                     <div className="inline-flex items-center rounded-xl bg-[#0d1320]/95 backdrop-blur-md border border-white/12 p-1 shadow-lg inset-shadow-xs inset-shadow-white/5">
                       <button
                         type="button"
