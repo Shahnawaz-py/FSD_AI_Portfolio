@@ -181,29 +181,31 @@ export default function Skills() {
             </h2>
           </div>
 
-          {/* Compact Filters: All, Basic, Intermediate, Advance */}
-          <div className="inline-flex items-center p-1 rounded-xl bg-white dark:bg-[#111827] border border-[#e4e7ec] dark:border-[#1f2937] shadow-2xs self-start md:self-auto gap-0.5">
-            {(["All", "Basic", "Intermediate", "Advanced"] as const).map((lvl) => {
-              const isSelected = selectedLevel === lvl;
-              const label = lvl === "Advanced" ? "Advance" : lvl;
-              const count = lvl === "All" ? skillsList.length : skillsList.filter((s) => s.level === lvl).length;
+          {/* Compact Filters: All, Basic, Intermediate, Advance (Single-line horizontal scroll on mobile) */}
+          <div className="w-full md:w-auto max-w-full overflow-x-auto no-scrollbar self-start md:self-auto">
+            <div className="inline-flex flex-nowrap items-center p-1 rounded-xl bg-white dark:bg-[#111827] border border-[#e4e7ec] dark:border-[#1f2937] shadow-2xs gap-0.5 whitespace-nowrap">
+              {(["All", "Basic", "Intermediate", "Advanced"] as const).map((lvl) => {
+                const isSelected = selectedLevel === lvl;
+                const label = lvl === "Advanced" ? "Advance" : lvl;
+                const count = lvl === "All" ? skillsList.length : skillsList.filter((s) => s.level === lvl).length;
 
-              return (
-                <button
-                  key={lvl}
-                  onClick={() => setSelectedLevel(lvl)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 ${isSelected
-                    ? "bg-[#356df3] text-white shadow-xs font-semibold"
-                    : "text-[#667085] dark:text-[#F4F6F8] hover:text-[#101828] dark:hover:text-white hover:bg-[#f8f9fb] dark:hover:bg-white/5"
-                    }`}
-                >
-                  <span>{label}</span>
-                  <span className={`text-[10px] font-mono ${isSelected ? "text-blue-100" : "text-[#98a2b3] dark:text-[#F4F6F8]"}`}>
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
+                return (
+                  <button
+                    key={lvl}
+                    onClick={() => setSelectedLevel(lvl)}
+                    className={`shrink-0 px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-all flex items-center gap-1.5 ${isSelected
+                      ? "bg-[#356df3] text-white shadow-xs font-semibold"
+                      : "text-[#667085] dark:text-[#F4F6F8] hover:text-[#101828] dark:hover:text-white hover:bg-[#f8f9fb] dark:hover:bg-white/5"
+                      }`}
+                  >
+                    <span>{label}</span>
+                    <span className={`text-[10px] font-mono ${isSelected ? "text-blue-100" : "text-[#98a2b3] dark:text-[#F4F6F8]"}`}>
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 

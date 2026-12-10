@@ -252,34 +252,36 @@ export default function Projects() {
             </h2>
           </div>
 
-          {/* 5 Functional Filter Buttons */}
-          <div className="flex flex-wrap items-center gap-1 bg-white dark:bg-[#111827] p-1 rounded-xl border border-[#e4e7ec] dark:border-[#1f2937] self-start md:self-auto">
-            {categories.map((cat) => {
-              const count =
-                cat === "All"
-                  ? projectsList.length
-                  : projectsList.filter((p) => p.category === cat).length;
-              const isSelected = activeFilter === cat;
+          {/* 5 Functional Filter Buttons (Single-line horizontal scroll on mobile) */}
+          <div className="w-full md:w-auto max-w-full overflow-x-auto no-scrollbar self-start md:self-auto">
+            <div className="inline-flex flex-nowrap items-center gap-1 bg-white dark:bg-[#111827] p-1 rounded-xl border border-[#e4e7ec] dark:border-[#1f2937] whitespace-nowrap">
+              {categories.map((cat) => {
+                const count =
+                  cat === "All"
+                    ? projectsList.length
+                    : projectsList.filter((p) => p.category === cat).length;
+                const isSelected = activeFilter === cat;
 
-              return (
-                <button
-                  key={cat}
-                  onClick={() => handleFilterChange(cat)}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${isSelected
-                    ? "bg-[#356df3] text-white shadow-xs"
-                    : "text-[#667085] dark:text-[#F4F6F8] hover:text-[#101828] dark:hover:text-white hover:bg-[#f8f9fb] dark:hover:bg-white/5"
-                    }`}
-                >
-                  <span>{cat}</span>
-                  <span
-                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${isSelected ? "bg-white/20 text-white" : "bg-[#f8f9fb] dark:bg-[#161e2e] text-[#667085] dark:text-[#F4F6F8] border border-[#e4e7ec] dark:border-[#27303f]"
+                return (
+                  <button
+                    key={cat}
+                    onClick={() => handleFilterChange(cat)}
+                    className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${isSelected
+                      ? "bg-[#356df3] text-white shadow-xs"
+                      : "text-[#667085] dark:text-[#F4F6F8] hover:text-[#101828] dark:hover:text-white hover:bg-[#f8f9fb] dark:hover:bg-white/5"
                       }`}
                   >
-                    {count}
-                  </span>
-                </button>
-              );
-            })}
+                    <span>{cat}</span>
+                    <span
+                      className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${isSelected ? "bg-white/20 text-white" : "bg-[#f8f9fb] dark:bg-[#161e2e] text-[#667085] dark:text-[#F4F6F8] border border-[#e4e7ec] dark:border-[#27303f]"
+                        }`}
+                    >
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 

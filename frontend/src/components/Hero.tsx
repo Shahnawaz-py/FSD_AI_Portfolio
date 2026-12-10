@@ -32,30 +32,30 @@ export default function Hero() {
       }
 
       const tl = gsap.timeline({
-        delay: 0.12,
-        defaults: { ease: "expo.out" },
+        delay: 0.2,
+        defaults: { ease: "power2.out" },
       });
 
-      // 1. Center 3D model first (gentle, unhurried glide)
+      // 1. Center 3D model first (silky, unhurried fade & rise)
       tl.fromTo(
         modelRef.current,
-        { opacity: 0, scale: 0.96, y: 18 },
-        { opacity: 1, scale: 1, y: 0, duration: 1.25, clearProps: "transform" }
+        { opacity: 0, scale: 0.97, y: 14 },
+        { opacity: 1, scale: 1, y: 0, duration: 1.45, clearProps: "transform" }
       );
 
       // 2. Left headline lines: smooth left -> right
       if (leftRef.current) {
         tl.fromTo(
           leftRef.current.querySelectorAll(".hero-left-line"),
-          { opacity: 0, x: -28 },
+          { opacity: 0, x: -20 },
           {
             opacity: 1,
             x: 0,
-            duration: 1.1,
-            stagger: 0.13,
+            duration: 1.25,
+            stagger: 0.16,
             clearProps: "transform",
           },
-          "-=0.55"
+          "-=0.45"
         );
       }
 
@@ -63,24 +63,24 @@ export default function Hero() {
       if (rightRef.current) {
         tl.fromTo(
           rightRef.current.children,
-          { opacity: 0, x: 28 },
+          { opacity: 0, x: 20 },
           {
             opacity: 1,
             x: 0,
-            duration: 1.1,
-            stagger: 0.18,
+            duration: 1.25,
+            stagger: 0.22,
             clearProps: "transform",
           },
-          "-=0.6"
+          "-=0.5"
         );
       }
 
-      // 4. Top "SHAHNAWAZ" wordmark last (soft settle)
+      // 4. Top "SHAHNAWAZ" wordmark last (soft, calm settle)
       tl.fromTo(
         nameRef.current,
-        { opacity: 0, y: -12 },
-        { opacity: 1, y: 0, duration: 1.3, clearProps: "transform" },
-        "-=0.5"
+        { opacity: 0, y: -10 },
+        { opacity: 1, y: 0, duration: 1.5, clearProps: "transform" },
+        "-=0.45"
       );
     }, sectionRef);
 

@@ -119,13 +119,11 @@ export default function Navbar() {
               </a>
             ))}
 
-            <div className="pt-3 mt-2 border-t border-[#e4e7ec] dark:border-[#1f2937] flex items-center justify-between">
-              <div className="flex items-center gap-2">
-              </div>
+            <div className="pt-3 mt-2 border-t border-[#e4e7ec] dark:border-[#1f2937] flex items-center justify-start px-3.5">
               <a
                 href="#contact"
                 onClick={() => setMobileMenuOpen(false)}
-                className="btn-editorial-primary !rounded-full text-xs flex items-center gap-1.5"
+                className="btn-editorial-primary !rounded-full text-xs inline-flex items-center gap-1.5"
               >
                 <FileText className="h-3.5 w-3.5" />
                 <span>Download Resume</span>

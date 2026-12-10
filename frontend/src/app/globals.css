@@ -48,6 +48,15 @@ select,
   user-select: text;
 }
 
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Editorial Card & Surface Styles */
 /* Suppress Next.js dev toolbar & cache disabled indicator */
 [data-next-badge-root],
