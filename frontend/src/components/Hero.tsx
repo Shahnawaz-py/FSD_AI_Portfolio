@@ -94,11 +94,29 @@ export default function Hero() {
       className="relative pt-24 pb-8 lg:pt-28 lg:pb-10 min-h-screen flex flex-col justify-between bg-transparent overflow-x-hidden"
     >
       <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 flex-1 flex flex-col justify-between">
-        {/* Top Center Giant Display Name (Appears last) */}
-        <div ref={nameRef} className="text-center mt-4 sm:mt-6 opacity-0">
+        {/* Top Center Giant Display Name (3D Hollywood-style mountain landmark, appears last) */}
+        <div ref={nameRef} className="text-center mt-5 sm:mt-7 opacity-0">
           <h2
-            className="text-4xl sm:text-6xl lg:text-7xl font-black uppercase tracking-[0.2em] text-[#356df3]/10 select-none drop-shadow-[0_0_22px_rgba(53,109,243,0.45)]"
-            style={{ WebkitTextStroke: "1.5px rgba(147, 197, 253, 0.85)" }}
+            className="inline-block text-4xl sm:text-6xl lg:text-[4.75rem] font-black uppercase tracking-[0.22em] text-[#dbeafe]/85 select-none"
+            style={{
+              transform: "perspective(850px) rotateX(20deg) rotateZ(-1deg)",
+              transformOrigin: "center bottom",
+              WebkitMaskImage:
+                "linear-gradient(to bottom, rgba(0,0,0,1) 58%, rgba(0,0,0,0.45) 88%, rgba(0,0,0,0.18) 100%)",
+              maskImage:
+                "linear-gradient(to bottom, rgba(0,0,0,1) 58%, rgba(0,0,0,0.45) 88%, rgba(0,0,0,0.18) 100%)",
+              textShadow: [
+                "0 1px 0 #93c5fd",
+                "0 2px 0 #3b82f6",
+                "0 3px 0 #1d4ed8",
+                "0 4px 0 #1e3a8a",
+                "0 5px 0 #172554",
+                "0 6px 0 #0f172a",
+                "0 7px 0 #090f1a",
+                "0 8px 0 #05080f",
+                "0 16px 24px rgba(4, 8, 18, 0.9)",
+              ].join(", "),
+            }}
           >
             SHAHNAWAZ
           </h2>

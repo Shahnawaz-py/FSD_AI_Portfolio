@@ -26,7 +26,7 @@ export default function HeroModel() {
     const scene = new THREE.Scene();
 
     const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
-    camera.position.set(0, 0.25, 4.1);
+    camera.position.set(0, 0.15, 4.35);
 
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -83,7 +83,7 @@ export default function HeroModel() {
         const center = box.getCenter(new THREE.Vector3());
 
         const maxDim = Math.max(size.x, size.y, size.z) || 1;
-        const scale = 2.35 / maxDim;
+        const scale = 2.05 / maxDim;
         root.scale.setScalar(scale);
 
         // Center model cleanly around (0, 0, 0)
@@ -115,7 +115,7 @@ export default function HeroModel() {
       animationFrameId = window.requestAnimationFrame(animate);
 
       const elapsed = clock.getElapsedTime();
-      modelGroup.position.y = Math.sin(elapsed * 1.4) * 0.06 + 0.16;
+      modelGroup.position.y = Math.sin(elapsed * 1.4) * 0.05 + 0.05;
 
       controls.update();
       renderer.render(scene, camera);
