@@ -431,10 +431,6 @@ export default function AdminPage() {
       <div className="min-h-screen bg-[#f8f9fb] flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-white border border-[#e4e7ec] rounded-2xl shadow-sm p-6 sm:p-8">
           <div className="text-center mb-6">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-blue-50 text-[#356df3] border border-blue-200 mb-3">
-              <Database className="h-3.5 w-3.5" />
-              Express + MongoDB Hub
-            </span>
             <h1 className="text-2xl font-bold text-[#101828]">Admin Authentication</h1>
             <p className="text-sm text-[#475467] mt-1">Manage Skills, Projects, Experience &amp; Academics</p>
           </div>
@@ -455,7 +451,7 @@ export default function AdminPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 placeholder="Enter admin email"
-                className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#d0d5dd] rounded-lg focus:outline-none focus:border-[#356df3] focus:ring-2 focus:ring-blue-100"
+                className="w-full px-3.5 py-2.5 text-sm bg-cyan text-black border border-[#d0d5dd] rounded-lg focus:outline-none focus:border-[#356df3] focus:ring-2 focus:ring-blue-100"
               />
             </div>
 
@@ -467,7 +463,7 @@ export default function AdminPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 placeholder="Enter password"
-                className="w-full px-3.5 py-2.5 text-sm bg-white border border-[#d0d5dd] rounded-lg focus:outline-none focus:border-[#356df3] focus:ring-2 focus:ring-blue-100"
+                className="w-full px-3.5 py-2.5 text-sm bg-cyan border text-black border-[#d0d5dd] rounded-lg focus:outline-none focus:border-[#356df3] focus:ring-2 focus:ring-blue-100"
               />
             </div>
 
