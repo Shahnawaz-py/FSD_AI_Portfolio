@@ -272,7 +272,7 @@ export default function Projects() {
       style={{ height: scrollMetrics.sectionHeight ? `${scrollMetrics.sectionHeight}px` : undefined }}
       className="relative bg-transparent transition-colors duration-300"
     >
-      <div className="sticky top-0 min-h-screen flex flex-col justify-start pt-24 pb-8 lg:pt-28 lg:pb-10 overflow-x-clip">
+      <div className="sticky top-0 min-h-screen flex flex-col justify-start pt-20 pb-6 sm:pt-24 sm:pb-8 lg:pt-28 lg:pb-10 overflow-x-clip">
         <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="mb-6">
@@ -296,7 +296,7 @@ export default function Projects() {
             {[0, 1].map((idx) => (
               <div
                 key={idx}
-                className="shrink-0 w-full sm:w-[540px] md:w-[660px] lg:w-[940px] lg:h-[400px] mx-auto rounded-2xl bg-[#111827]/95 border border-white/10 overflow-hidden grid grid-cols-1 lg:grid-cols-12"
+                className="shrink-0 w-[calc(100vw-2rem)] sm:w-[540px] md:w-[660px] lg:w-[940px] lg:h-[400px] mx-auto rounded-2xl bg-[#111827]/95 border border-white/10 overflow-hidden grid grid-cols-1 lg:grid-cols-12"
               >
                 <div className="lg:col-span-6 p-6 sm:p-7 flex flex-col justify-between gap-4">
                   <div className="space-y-3">
@@ -398,13 +398,13 @@ export default function Projects() {
             return (
               <div
                 key={projKey}
-                className="shrink-0 w-full sm:w-[540px] md:w-[660px] lg:w-[940px] lg:h-[400px]"
+                className="shrink-0 w-[calc(100vw-2rem)] sm:w-[540px] md:w-[660px] lg:w-[940px] lg:h-[400px]"
               >
                 <article
                   className="relative h-full rounded-2xl bg-[#111827]/95 border border-white/10 hover:border-[#356df3]/55 inset-shadow-xs inset-shadow-white/5 overflow-hidden grid grid-cols-1 lg:grid-cols-12 group transition-[border-color] duration-200 ease-out"
                 >
                   {/* LEFT: Project Details (Category, Title, Description, Tech Stack, 3 Action Buttons) */}
-                  <div className="lg:col-span-6 p-5 sm:p-7 flex flex-col justify-between min-w-0">
+                  <div className="lg:col-span-6 p-4 sm:p-7 flex flex-col justify-between min-w-0">
                     <div>
                       {/* Top Metadata Row */}
                       {project.category && (
@@ -500,7 +500,7 @@ export default function Projects() {
                     </div>
 
                     {/* Preview Image */}
-                    <div className="relative flex-1 min-h-[190px] lg:min-h-0 rounded-xl overflow-hidden border border-white/10 bg-[#111827]">
+                    <div className="relative flex-1 h-[160px] sm:h-[210px] lg:h-auto lg:min-h-0 rounded-xl overflow-hidden border border-white/10 bg-[#111827]">
                       {projImage ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -527,7 +527,16 @@ export default function Projects() {
             </div>
           </div>
 
-          <div className="mt-6 w-full sm:w-[540px] md:w-[660px] lg:w-[940px] mx-auto flex items-center justify-center">
+          <div className="mt-4 sm:mt-6 w-full sm:w-[540px] md:w-[660px] lg:w-[940px] mx-auto flex items-center justify-center gap-4">
+            <button
+              type="button"
+              onClick={() => stepProject(-1)}
+              aria-label="Previous project"
+              className="sm:hidden inline-flex items-center justify-center h-8 w-8 rounded-full bg-[#0b0f17]/85 hover:bg-[#356df3] border border-white/15 text-[#F4F6F8] transition-colors duration-150 ease-out active:scale-[0.96] cursor-pointer"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+
             <div className="flex items-center gap-2" role="tablist" aria-label="Project slides">
               {projectsList.map((project, idx) => {
                 const isActive = idx === activeIndex;
@@ -548,6 +557,15 @@ export default function Projects() {
                 );
               })}
             </div>
+
+            <button
+              type="button"
+              onClick={() => stepProject(1)}
+              aria-label="Next project"
+              className="sm:hidden inline-flex items-center justify-center h-8 w-8 rounded-full bg-[#0b0f17]/85 hover:bg-[#356df3] border border-white/15 text-[#F4F6F8] transition-colors duration-150 ease-out active:scale-[0.96] cursor-pointer"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
           </div>
         </>
         )}
