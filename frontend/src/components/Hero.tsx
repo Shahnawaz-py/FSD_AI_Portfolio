@@ -76,12 +76,14 @@ export default function Hero() {
       }
 
       // 4. Top "SHAHNAWAZ" wordmark last (soft, calm settle)
-      tl.fromTo(
-        nameRef.current,
-        { opacity: 0, y: -10 },
-        { opacity: 1, y: 0, duration: 1.5, clearProps: "transform" },
-        "-=0.45"
-      );
+      if (nameRef.current) {
+        tl.fromTo(
+          nameRef.current,
+          { opacity: 0, y: -10 },
+          { opacity: 1, y: 0, duration: 1.5, clearProps: "transform" },
+          "-=0.45"
+        );
+      }
     }, sectionRef);
 
     return () => ctx.revert();
@@ -94,7 +96,7 @@ export default function Hero() {
       className="relative pt-24 pb-8 lg:pt-28 lg:pb-10 min-h-screen flex flex-col justify-between bg-transparent overflow-x-hidden"
     >
       <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 flex-1 flex flex-col justify-between">
-        {/* Top Center Giant Display Name (3D Hollywood-style mountain landmark, appears last) */}
+        {/* Top Center Giant Display Name (commented out for now)
         <div ref={nameRef} className="text-center mt-5 sm:mt-7 opacity-0">
           <h2
             className="inline-block text-4xl sm:text-6xl lg:text-[4.75rem] font-black uppercase tracking-[0.22em] text-[#dbeafe]/85 select-none"
@@ -121,6 +123,7 @@ export default function Hero() {
             SHAHNAWAZ
           </h2>
         </div>
+        */}
 
         {/* 3-Column Showcase: Left & Right anchored on Hero bottom bed, 3D Model lifted in center */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 items-end mt-auto">

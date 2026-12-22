@@ -118,7 +118,6 @@ export function SkillIcon({ logoKey, name }: { logoKey: string; name: string }) 
 export default function Skills() {
   const [skillsList, setSkillsList] = useState<SkillCardItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedLevel, setSelectedLevel] = useState<"All" | "Basic" | "Intermediate" | "Advanced">("All");
   const [isGridVisible, setIsGridVisible] = useState(false);
   const gridRef = useRef<HTMLDivElement | null>(null);
 
@@ -144,10 +143,6 @@ export default function Skills() {
       });
   }, []);
 
-  const filteredSkills = selectedLevel === "All"
-    ? skillsList
-    : skillsList.filter((skill) => skill.level === selectedLevel);
-
   useEffect(() => {
     const grid = gridRef.current;
     if (!grid) return;
@@ -165,13 +160,13 @@ export default function Skills() {
 
     observer.observe(grid);
     return () => observer.disconnect();
-  }, [loading, filteredSkills.length]);
+  }, [loading, skillsList.length]);
 
   return (
     <section id="skills" className="relative py-20 lg:py-28 bg-transparent transition-colors duration-300">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
-        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-12">
+        <div className="mb-12">
           <div className="max-w-2xl">
             <span className="text-base sm:text-lg font-bold text-[#356df3] tracking-normal mb-2 inline-block">
               My Toolkit
@@ -179,33 +174,6 @@ export default function Skills() {
             <h2 className="text-3xl sm:text-4xl font-bold text-[#101828] dark:text-[#f9fafb] tracking-tight">
               Technologies I Work With
             </h2>
-          </div>
-
-          {/* Compact Filters: All, Basic, Intermediate, Advance (Single-line horizontal scroll on mobile) */}
-          <div className="w-full md:w-auto max-w-full overflow-x-auto no-scrollbar self-start md:self-auto">
-            <div className="inline-flex flex-nowrap items-center p-1 rounded-xl bg-white dark:bg-[#111827] border border-[#e4e7ec] dark:border-[#1f2937] shadow-2xs gap-0.5 whitespace-nowrap">
-              {(["All", "Basic", "Intermediate", "Advanced"] as const).map((lvl) => {
-                const isSelected = selectedLevel === lvl;
-                const label = lvl === "Advanced" ? "Advance" : lvl;
-                const count = lvl === "All" ? skillsList.length : skillsList.filter((s) => s.level === lvl).length;
-
-                return (
-                  <button
-                    key={lvl}
-                    onClick={() => setSelectedLevel(lvl)}
-                    className={`shrink-0 px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-all flex items-center gap-1.5 ${isSelected
-                      ? "bg-[#356df3] text-white shadow-xs font-semibold"
-                      : "text-[#667085] dark:text-[#F4F6F8] hover:text-[#101828] dark:hover:text-white hover:bg-[#f8f9fb] dark:hover:bg-white/5"
-                      }`}
-                  >
-                    <span>{label}</span>
-                    <span className={`text-[10px] font-mono ${isSelected ? "text-blue-100" : "text-[#98a2b3] dark:text-[#F4F6F8]"}`}>
-                      {count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
           </div>
         </div>
 
@@ -227,7 +195,7 @@ export default function Skills() {
               </div>
             ))}
           </div>
-        ) : filteredSkills.length === 0 ? (
+        ) : skillsList.length === 0 ? (
           <div className="py-12 text-center text-sm text-[#667085] dark:text-[#F4F6F8] bg-white dark:bg-[#111827] border border-[#e4e7ec] dark:border-[#1f2937] rounded-2xl">
             No skills added yet
           </div>
@@ -236,8 +204,7 @@ export default function Skills() {
             ref={gridRef}
             className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-5"
           >
-            {filteredSkills.map((skill, idx) => {
-              const isFiltered = selectedLevel !== "All";
+            {skillsList.map((skill, idx) => {
               const row = Math.floor(idx / 6);
               const col = idx % 6;
               const rowDelay = row * 1100 + col * 90;
@@ -245,20 +212,16 @@ export default function Skills() {
               return (
                 <div
                   key={skill._id || skill.id || idx}
-                  style={
-                    isFiltered
-                      ? undefined
-                      : {
-                          transitionProperty: "transform, opacity",
-                          transitionDuration: "1100ms",
-                          transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)",
-                          transitionDelay: isGridVisible ? `${rowDelay}ms` : "0ms",
-                          transform: isGridVisible
-                            ? "perspective(700px) rotateX(0deg) translateY(0px) scale(1)"
-                            : "perspective(700px) rotateX(16deg) translateY(36px) scale(0.92)",
-                          opacity: isGridVisible ? 1 : 0,
-                        }
-                  }
+                  style={{
+                    transitionProperty: "transform, opacity",
+                    transitionDuration: "1100ms",
+                    transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)",
+                    transitionDelay: isGridVisible ? `${rowDelay}ms` : "0ms",
+                    transform: isGridVisible
+                      ? "perspective(700px) rotateX(0deg) translateY(0px) scale(1)"
+                      : "perspective(700px) rotateX(16deg) translateY(36px) scale(0.92)",
+                    opacity: isGridVisible ? 1 : 0,
+                  }}
                 >
                   <div
                     className="p-4 h-[172px] w-full rounded-2xl bg-white/6 backdrop-blur-md border border-white/14 hover:bg-white/11 hover:border-[#356df3]/60 hover:-translate-y-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.3)] inset-shadow-xs inset-shadow-white/15 transition-[transform,background-color,border-color,box-shadow] duration-200 ease-out group flex flex-col items-center justify-center text-center gap-2"
