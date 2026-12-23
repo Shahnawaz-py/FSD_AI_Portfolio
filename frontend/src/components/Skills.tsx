@@ -297,14 +297,11 @@ export default function Skills() {
                 }}
                 className="rounded-2xl bg-[#111827]/75 backdrop-blur-md border border-white/10 p-5 sm:p-6 shadow-[0_8px_32px_rgba(0,0,0,0.3)] inset-shadow-xs inset-shadow-white/5"
               >
-                {/* Area Header + Zero-Padded Count */}
-                <div className="flex items-center justify-between gap-4 mb-5">
+                {/* Area Header */}
+                <div className="mb-5">
                   <h3 className="text-base sm:text-lg font-bold text-[#f9fafb] tracking-tight">
                     {group.area}
                   </h3>
-                  <span className="text-xs font-mono text-[#9ca3af] tabular-nums">
-                    {String(group.items.length).padStart(2, "0")}
-                  </span>
                 </div>
 
                 {/* 4-Column Horizontal Skill Cards (or empty category notice) */}
