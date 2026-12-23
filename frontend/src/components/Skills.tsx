@@ -10,7 +10,6 @@ interface SkillCardItem {
   id?: string;
   logo?: string;
   name: string;
-  level: "Basic" | "Intermediate" | "Advanced";
 }
 
 const DEVICON_MAP: Record<string, string> = {
@@ -72,7 +71,8 @@ const DEVICON_MAP: Record<string, string> = {
 
 export function SkillIcon({ logoKey, name }: { logoKey: string; name: string }) {
   const [failedLogoKey, setFailedLogoKey] = useState<string | null>(null);
-  const key = logoKey.trim().toLowerCase();
+  const rawLogo = logoKey.trim();
+  const key = rawLogo.toLowerCase();
   const imgFailed = failedLogoKey === logoKey;
 
   if (key === "powerbi" || key === "power bi") {
@@ -94,19 +94,25 @@ export function SkillIcon({ logoKey, name }: { logoKey: string; name: string }) 
     );
   }
 
-  if (imgFailed || !key) {
+  if (imgFailed || !rawLogo) {
     return <Code2 className="h-8 w-8 text-[#356DF3]" />;
   }
 
-  const deviconUrl = key.startsWith("http://") || key.startsWith("https://")
-    ? key
+  const isDirectSrc =
+    key.startsWith("data:image/") ||
+    key.startsWith("http://") ||
+    key.startsWith("https://") ||
+    rawLogo.startsWith("/");
+
+  const iconUrl = isDirectSrc
+    ? rawLogo
     : DEVICON_MAP[key]
       ? `https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/${DEVICON_MAP[key]}`
       : `https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/${key}/${key}-original.svg`;
 
   return (
     <img
-      src={deviconUrl}
+      src={iconUrl}
       alt={`${name} logo`}
       className="h-8 w-8 object-contain"
       loading="lazy"
@@ -235,11 +241,6 @@ export default function Skills() {
                     <h3 className="text-sm sm:text-[15px] font-bold text-[#f9fafb] group-hover:text-[#60a5fa] transition-colors tracking-tight line-clamp-1 w-full">
                       {skill.name}
                     </h3>
-
-                    {/* Expertise Level in Brackets */}
-                    <span className="text-[11px] sm:text-xs font-mono text-[#F4F6F8] group-hover:text-[#60a5fa] transition-colors">
-                      ({skill.level === "Advanced" ? "advance" : skill.level.toLowerCase()})
-                    </span>
                   </div>
                 </div>
               );

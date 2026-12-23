@@ -29,6 +29,7 @@ import {
   User,
 } from "lucide-react";
 import { SkillIcon } from "@/components/Skills";
+import { DEFAULT_ABOUT } from "@/components/About";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
@@ -59,11 +60,11 @@ export default function AdminPage() {
     summaryTitle: string;
     summaryItems: { label: string; value: string }[];
   }>({
-    eyebrow: "About Me",
-    headline: "More Than Just A Coder",
-    paragraphsText: "",
-    summaryTitle: "About Me Summary",
-    summaryItems: [],
+    eyebrow: DEFAULT_ABOUT.eyebrow,
+    headline: DEFAULT_ABOUT.headline,
+    paragraphsText: DEFAULT_ABOUT.paragraphs.join("\n\n"),
+    summaryTitle: DEFAULT_ABOUT.summaryTitle,
+    summaryItems: DEFAULT_ABOUT.summaryItems,
   });
   const [isSavingAbout, setIsSavingAbout] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -81,6 +82,11 @@ export default function AdminPage() {
   const [previewSkill, setPreviewSkill] = useState<any | null>(null);
   const [previewExperience, setPreviewExperience] = useState<any | null>(null);
   const [previewMessage, setPreviewMessage] = useState<any | null>(null);
+  const [editingSummaryCell, setEditingSummaryCell] = useState<{
+    index: number;
+    label: string;
+    value: string;
+  } | null>(null);
 
   // Check stored token on load
   useEffect(() => {
@@ -97,6 +103,33 @@ export default function AdminPage() {
       fetchAllTabs();
     }
   }, [token]);
+
+  // Lock background page scroll whenever any admin modal is open
+  useEffect(() => {
+    const anyModalOpen =
+      isModalOpen ||
+      Boolean(previewProject) ||
+      Boolean(previewAcademic) ||
+      Boolean(previewSkill) ||
+      Boolean(previewExperience) ||
+      Boolean(previewMessage) ||
+      Boolean(editingSummaryCell);
+
+    if (!anyModalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [
+    isModalOpen,
+    previewProject,
+    previewAcademic,
+    previewSkill,
+    previewExperience,
+    previewMessage,
+    editingSummaryCell,
+  ]);
 
   const checkServerHealth = async () => {
     try {
@@ -132,11 +165,17 @@ export default function AdminPage() {
       if (aboutRes.ok) {
         const aData = await aboutRes.json();
         setAboutData({
-          eyebrow: aData.eyebrow || "About Me",
-          headline: aData.headline || "More Than Just A Coder",
-          paragraphsText: Array.isArray(aData.paragraphs) ? aData.paragraphs.join("\n\n") : "",
-          summaryTitle: aData.summaryTitle || "About Me Summary",
-          summaryItems: Array.isArray(aData.summaryItems) ? aData.summaryItems : [],
+          eyebrow: aData.eyebrow || DEFAULT_ABOUT.eyebrow,
+          headline: aData.headline || DEFAULT_ABOUT.headline,
+          paragraphsText:
+            Array.isArray(aData.paragraphs) && aData.paragraphs.length > 0
+              ? aData.paragraphs.join("\n\n")
+              : DEFAULT_ABOUT.paragraphs.join("\n\n"),
+          summaryTitle: aData.summaryTitle || DEFAULT_ABOUT.summaryTitle,
+          summaryItems:
+            Array.isArray(aData.summaryItems) && aData.summaryItems.length > 0
+              ? aData.summaryItems
+              : DEFAULT_ABOUT.summaryItems,
         });
       }
       setApiOnline(true);
@@ -198,11 +237,17 @@ export default function AdminPage() {
         if (tab === "messages") setMessages(data);
         if (tab === "about") {
           setAboutData({
-            eyebrow: data.eyebrow || "About Me",
-            headline: data.headline || "More Than Just A Coder",
-            paragraphsText: Array.isArray(data.paragraphs) ? data.paragraphs.join("\n\n") : "",
-            summaryTitle: data.summaryTitle || "About Me Summary",
-            summaryItems: Array.isArray(data.summaryItems) ? data.summaryItems : [],
+            eyebrow: data.eyebrow || DEFAULT_ABOUT.eyebrow,
+            headline: data.headline || DEFAULT_ABOUT.headline,
+            paragraphsText:
+              Array.isArray(data.paragraphs) && data.paragraphs.length > 0
+                ? data.paragraphs.join("\n\n")
+                : DEFAULT_ABOUT.paragraphs.join("\n\n"),
+            summaryTitle: data.summaryTitle || DEFAULT_ABOUT.summaryTitle,
+            summaryItems:
+              Array.isArray(data.summaryItems) && data.summaryItems.length > 0
+                ? data.summaryItems
+                : DEFAULT_ABOUT.summaryItems,
           });
         }
         setApiOnline(true);
@@ -356,7 +401,6 @@ export default function AdminPage() {
       setEditingItem({
         logo: "",
         name: "",
-        level: "Basic",
       });
     }
     setIsModalOpen(true);
@@ -483,17 +527,45 @@ export default function AdminPage() {
   return (
     <div className="min-h-screen bg-[#f8f9fb] text-[#101828] flex flex-col md:flex-row">
       {/* Left Sidebar */}
-      <aside className="w-full md:w-64 lg:w-72 bg-white border-b md:border-b-0 md:border-r border-[#e4e7ec] md:h-screen md:sticky md:top-0 flex flex-col justify-between shrink-0 z-30">
+      <aside className="w-full md:w-64 lg:w-72 bg-white border-b md:border-b-0 md:border-r border-[#e4e7ec] md:h-screen md:sticky md:top-0 flex flex-col justify-between shrink-0 z-30 shadow-2xs md:shadow-none">
         <div>
-          {/* Sidebar Brand */}
-          <div className="px-5 py-5 border-b border-[#e4e7ec]">
-            <h1 className="text-lg font-bold text-[#101828]">
-              Admin Panel
-            </h1>
+          {/* Sidebar Brand + Mobile Quick Actions */}
+          <div className="px-4 sm:px-5 py-3.5 sm:py-5 border-b border-[#e4e7ec] flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="h-8 w-8 rounded-lg bg-[#356df3] text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-xs">
+                S
+              </div>
+              <div className="min-w-0">
+                <h1 className="text-base sm:text-lg font-bold text-[#101828] tracking-tight truncate">
+                  Admin Panel
+                </h1>
+              </div>
+            </div>
+
+            <div className="flex md:hidden items-center gap-1.5 shrink-0">
+              <a
+                href="/"
+                target="_blank"
+                rel="noreferrer"
+                className="p-2 text-xs font-medium bg-[#f8f9fb] text-[#344054] border border-[#e4e7ec] rounded-lg hover:bg-[#f2f4f7] transition-colors"
+                title="View Portfolio"
+                aria-label="View Portfolio"
+              >
+                <ExternalLink className="h-4 w-4" />
+              </a>
+              <button
+                onClick={handleLogout}
+                className="p-2 text-xs font-medium bg-red-50 text-red-600 border border-red-200 rounded-lg hover:bg-red-100 transition-colors cursor-pointer"
+                title="Logout"
+                aria-label="Logout"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
+            </div>
           </div>
 
           {/* Sidebar Navigation */}
-          <nav className="p-3 sm:p-4 flex md:flex-col gap-1.5 overflow-x-auto">
+          <nav className="px-3 py-2.5 sm:p-4 flex md:flex-col gap-1.5 overflow-x-auto no-scrollbar">
             <button
               onClick={() => setActiveTab("dashboard")}
               className={`px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between gap-2 transition-all shrink-0 ${activeTab === "dashboard"
@@ -629,13 +701,13 @@ export default function AdminPage() {
           </nav>
         </div>
 
-        {/* Sidebar Footer Actions */}
-        <div className="p-4 border-t border-[#e4e7ec] flex flex-row gap-2">
+        {/* Sidebar Footer Actions (Desktop) */}
+        <div className="hidden md:flex p-4 border-t border-[#e4e7ec] flex-row gap-2">
           <a
             href="/"
             target="_blank"
             rel="noreferrer"
-            className="flex-1 px-3 py-2 text-xs font-medium bg-white text-[#344054] border border-[#d0d5dd] rounded-lg hover:bg-[#f8f9fb] flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
+            className="flex-1 px-3 py-2 text-xs font-medium bg-white text-[#344054] border border-[#d0d5dd] rounded-lg hover:bg-[#f8f9fb] flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors active:scale-[0.98]"
           >
             <ExternalLink className="h-3.5 w-3.5 shrink-0" />
             <span>View Portfolio</span>
@@ -643,7 +715,7 @@ export default function AdminPage() {
 
           <button
             onClick={handleLogout}
-            className="flex-1 px-3 py-2 text-xs font-medium bg-red-50 text-red-700 border border-red-200 rounded-lg hover:bg-red-100 flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
+            className="flex-1 px-3 py-2 text-xs font-medium bg-red-50 text-red-700 border border-red-200 rounded-lg hover:bg-red-100 flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors active:scale-[0.98] cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5 shrink-0" />
             <span>Logout</span>
@@ -652,9 +724,9 @@ export default function AdminPage() {
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 min-w-0 px-4 sm:px-8 py-6 sm:py-8 max-w-5xl">
+      <main className="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-5 sm:py-8 max-w-5xl">
         {/* Section Header Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-6 pb-4 border-b border-[#e4e7ec]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-6 pb-4 border-b border-[#e4e7ec]">
           <div>
             <h2 className="text-2xl font-bold text-[#101828] capitalize">{activeTab}</h2>
             <p className="text-xs text-[#667085] mt-0.5">
@@ -942,12 +1014,9 @@ export default function AdminPage() {
                             <div className="min-w-0">
                               <div className="flex items-center gap-2">
                                 <span className="text-sm font-bold text-[#101828] truncate">{sk.name}</span>
-                                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-50 text-[#356df3] shrink-0">
-                                  {sk.level}
-                                </span>
                               </div>
                               <p className="text-xs font-mono text-[#667085] truncate mt-0.5">
-                                Logo: {sk.logo}
+                                Logo: {sk.logo?.startsWith("data:image/") ? "Custom uploaded image" : sk.logo}
                               </p>
                             </div>
                             <button
@@ -985,14 +1054,14 @@ export default function AdminPage() {
                         value={aboutData.paragraphsText}
                         onChange={(e) => setAboutData({ ...aboutData, paragraphsText: e.target.value })}
                         placeholder="Leave empty to display the default hardcoded paragraphs..."
-                        className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg leading-relaxed"
+                        className="w-full px-3.5 py-2.5 text-sm border border-[#d0d5dd] rounded-xl leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#356df3]/20 focus:border-[#356df3] transition-colors"
                       />
                     </div>
                   </div>
 
                   {/* Right: Summary Table Fields */}
                   <div className="lg:col-span-6 bg-white border border-[#e4e7ec] rounded-2xl p-5 shadow-2xs space-y-4">
-                    <div className="flex items-center justify-between pb-2 border-b border-[#f2f4f7]">
+                    <div className="flex items-center justify-between pb-3 border-b border-[#f2f4f7]">
                       <h3 className="text-sm font-bold text-[#101828]">Summary Table</h3>
                       <button
                         type="button"
@@ -1002,33 +1071,53 @@ export default function AdminPage() {
                             summaryItems: [...aboutData.summaryItems, { label: "", value: "" }],
                           })
                         }
-                        className="text-xs font-semibold text-[#356df3] hover:underline flex items-center gap-1"
+                        className="px-2.5 py-1 rounded-lg text-xs font-semibold text-[#356df3] bg-blue-50/70 hover:bg-blue-50 border border-blue-100 flex items-center gap-1 transition-colors cursor-pointer"
                       >
                         <Plus className="h-3.5 w-3.5" /> Add Cell
                       </button>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[380px] overflow-y-auto pr-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[420px] overflow-y-auto pr-1">
                       {aboutData.summaryItems.map((item, idx) => (
                         <div
                           key={idx}
-                          className="p-3 rounded-xl bg-[#f8f9fb] border border-[#e4e7ec] space-y-2 relative"
+                          className="p-3.5 rounded-xl bg-[#f8f9fb] border border-[#e4e7ec] hover:border-[#d0d5dd] space-y-2 relative transition-colors"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-[10px] font-mono text-[#667085]">Cell #{idx + 1}</span>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setAboutData({
-                                  ...aboutData,
-                                  summaryItems: aboutData.summaryItems.filter((_, i) => i !== idx),
-                                })
-                              }
-                              className="text-red-500 hover:text-red-700"
-                              title="Remove cell"
-                            >
-                              <Trash2 className="h-3 w-3" />
-                            </button>
+                            <span className="text-[10px] font-mono font-semibold text-[#667085] tabular-nums">
+                              Cell #{idx + 1}
+                            </span>
+                            <div className="flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setEditingSummaryCell({
+                                    index: idx,
+                                    label: item.label,
+                                    value: item.value,
+                                  })
+                                }
+                                className="p-1 text-[#475467] hover:text-[#356df3] hover:bg-blue-50 rounded-md transition-colors cursor-pointer"
+                                title="Edit cell"
+                                aria-label={`Edit cell ${idx + 1}`}
+                              >
+                                <Edit2 className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setAboutData({
+                                    ...aboutData,
+                                    summaryItems: aboutData.summaryItems.filter((_, i) => i !== idx),
+                                  })
+                                }
+                                className="p-1 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-md transition-colors cursor-pointer"
+                                title="Remove cell"
+                                aria-label={`Remove cell ${idx + 1}`}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
                           </div>
                           <input
                             type="text"
@@ -1039,7 +1128,7 @@ export default function AdminPage() {
                               setAboutData({ ...aboutData, summaryItems: updated });
                             }}
                             placeholder="Title (e.g. Location)"
-                            className="w-full px-2.5 py-1.5 text-xs font-bold border border-[#d0d5dd] rounded-md bg-white"
+                            className="w-full px-2.5 py-1.5 text-xs font-semibold border border-[#d0d5dd] rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#356df3]/20 focus:border-[#356df3]"
                           />
                           <input
                             type="text"
@@ -1050,7 +1139,7 @@ export default function AdminPage() {
                               setAboutData({ ...aboutData, summaryItems: updated });
                             }}
                             placeholder="Value (e.g. Mumbai, India)"
-                            className="w-full px-2.5 py-1.5 text-xs border border-[#d0d5dd] rounded-md bg-white"
+                            className="w-full px-2.5 py-1.5 text-xs border border-[#d0d5dd] rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#356df3]/20 focus:border-[#356df3]"
                           />
                         </div>
                       ))}
@@ -1062,7 +1151,7 @@ export default function AdminPage() {
                   <button
                     type="submit"
                     disabled={isSavingAbout}
-                    className="px-5 py-2.5 text-sm font-semibold bg-[#356df3] text-white rounded-lg hover:bg-[#2754c5] flex items-center gap-2 disabled:opacity-50"
+                    className="w-full sm:w-auto px-5 py-2.5 text-sm font-semibold bg-[#356df3] text-white rounded-xl hover:bg-[#2754c5] flex items-center justify-center gap-2 disabled:opacity-50 shadow-xs active:scale-[0.98] transition-all cursor-pointer"
                   >
                     <Save className="h-4 w-4" />
                     <span>{isSavingAbout ? "Saving..." : "Save About Section"}</span>
@@ -1298,11 +1387,8 @@ export default function AdminPage() {
                       >
                         <div className="space-y-1.5 min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-blue-50 text-[#356df3]">
-                              {sk.level}
-                            </span>
                             <span className="text-[11px] font-mono text-[#667085] truncate">
-                              Logo: {sk.logo}
+                              Logo: {sk.logo?.startsWith("data:image/") ? "Custom uploaded image" : sk.logo}
                             </span>
                           </div>
                           <h3 className="text-base font-bold text-[#101828] truncate">{sk.name}</h3>
@@ -2034,19 +2120,52 @@ export default function AdminPage() {
                 <>
                   <div>
                     <label className="block text-xs font-bold font-mono text-[#344054] mb-1">
-                      Logo
+                      Logo (Keyword, URL, or Upload)
                     </label>
                     <input
                       type="text"
-                      value={editingItem.logo || ""}
+                      value={editingItem.logo?.startsWith("data:image/") ? "" : (editingItem.logo || "")}
                       onChange={(e) => setEditingItem({ ...editingItem, logo: e.target.value })}
-                      required
-                      placeholder="e.g. HTML, React, Python, Docker"
+                      required={!editingItem.logo}
+                      placeholder="e.g. HTML, React, Python, Docker (or upload below)"
                       className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg"
                     />
+                    <div className="mt-2 flex items-center gap-2">
+                      <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[#344054] bg-[#f8f9fb] hover:bg-[#f2f4f7] border border-[#d0d5dd] rounded-lg cursor-pointer transition-colors">
+                        <Upload className="h-3.5 w-3.5 text-[#356df3]" />
+                        <span>Upload Logo Image</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            const reader = new FileReader();
+                            reader.onload = () => {
+                              if (typeof reader.result === "string") {
+                                setEditingItem({ ...editingItem, logo: reader.result });
+                              }
+                            };
+                            reader.readAsDataURL(file);
+                          }}
+                        />
+                      </label>
+                      {editingItem.logo && (
+                        <button
+                          type="button"
+                          onClick={() => setEditingItem({ ...editingItem, logo: "" })}
+                          className="px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-lg cursor-pointer"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
                     {editingItem.logo && (
-                      <p className="text-xs font-mono text-[#356df3] mt-1.5">
-                        Logo Name: {editingItem.logo}
+                      <p className="text-xs font-mono text-[#356df3] mt-1.5 truncate">
+                        {editingItem.logo.startsWith("data:image/")
+                          ? "Logo: Custom uploaded image"
+                          : `Logo Name: ${editingItem.logo}`}
                       </p>
                     )}
                   </div>
@@ -2065,22 +2184,6 @@ export default function AdminPage() {
                     />
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-bold font-mono text-[#344054] mb-1">
-                      Level
-                    </label>
-                    <select
-                      value={editingItem.level || "Basic"}
-                      onChange={(e) => setEditingItem({ ...editingItem, level: e.target.value })}
-                      required
-                      className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg bg-white"
-                    >
-                      <option value="Basic">Basic</option>
-                      <option value="Intermediate">Intermediate</option>
-                      <option value="Advanced">Advanced</option>
-                    </select>
-                  </div>
-
                   {/* Skill Card Preview (shown after inputs are filled) */}
                   {editingItem.logo?.trim() && editingItem.name?.trim() && (
                     <div className="pt-4 border-t border-[#e4e7ec]">
@@ -2094,9 +2197,6 @@ export default function AdminPage() {
                         <h4 className="text-sm font-bold text-[#101828] tracking-tight">
                           {editingItem.name}
                         </h4>
-                        <span className="text-[11px] font-mono text-[#667085]">
-                          ({editingItem.level === "Advanced" ? "advance" : (editingItem.level || "Basic").toLowerCase()})
-                        </span>
                       </div>
                     </div>
                   )}
@@ -2127,26 +2227,27 @@ export default function AdminPage() {
       {/* Project Preview Modal */}
       {previewProject && (
         <div
-          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4 overscroll-contain"
           onClick={() => setPreviewProject(null)}
         >
           <div
-            className="bg-white border border-[#e4e7ec] rounded-2xl shadow-xl w-full max-w-md overflow-hidden"
+            className="bg-white border border-[#e4e7ec] rounded-2xl shadow-xl w-full max-w-md max-h-[88vh] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#e4e7ec]">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#e4e7ec] shrink-0">
               <span className="text-xs font-bold font-mono text-[#356df3]">Project Preview</span>
               <button
                 onClick={() => setPreviewProject(null)}
-                className="p-1 text-[#667085] hover:text-[#101828] rounded-md"
+                className="p-1 text-[#667085] hover:text-[#101828] rounded-md cursor-pointer"
                 aria-label="Close preview"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
+            <div className="flex-1 overflow-y-auto overscroll-contain">
             {previewProject.image ? (
-              <div className="h-44 w-full bg-[#f8f9fb] border-b border-[#e4e7ec] overflow-hidden">
+              <div className="h-44 w-full bg-[#f8f9fb] border-b border-[#e4e7ec] overflow-hidden shrink-0">
                 <img
                   src={previewProject.image}
                   alt={previewProject.title}
@@ -2241,6 +2342,7 @@ export default function AdminPage() {
                   </div>
                 </div>
               )}
+            </div>
             </div>
           </div>
         </div>
@@ -2340,11 +2442,98 @@ export default function AdminPage() {
                 <h3 className="text-base font-bold text-[#101828] tracking-tight">
                   {previewSkill.name}
                 </h3>
-                <span className="text-xs font-mono text-[#667085]">
-                  ({previewSkill.level === "Advanced" ? "advance" : (previewSkill.level || "Basic").toLowerCase()})
-                </span>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit About Summary Cell Modal */}
+      {editingSummaryCell && (
+        <div
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setEditingSummaryCell(null)}
+        >
+          <div
+            className="bg-white border border-[#e4e7ec] rounded-2xl shadow-xl w-full max-w-md overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#e4e7ec]">
+              <span className="text-xs font-bold font-mono text-[#356df3]">
+                Edit Summary Cell #{editingSummaryCell.index + 1}
+              </span>
+              <button
+                type="button"
+                onClick={() => setEditingSummaryCell(null)}
+                className="p-1 text-[#667085] hover:text-[#101828] rounded-md cursor-pointer"
+                aria-label="Close edit cell modal"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const updated = [...aboutData.summaryItems];
+                updated[editingSummaryCell.index] = {
+                  label: editingSummaryCell.label,
+                  value: editingSummaryCell.value,
+                };
+                setAboutData({ ...aboutData, summaryItems: updated });
+                setEditingSummaryCell(null);
+              }}
+              className="p-5 space-y-4"
+            >
+              <div>
+                <label className="block text-xs font-bold font-mono text-[#344054] mb-1">
+                  Title
+                </label>
+                <input
+                  type="text"
+                  value={editingSummaryCell.label}
+                  onChange={(e) =>
+                    setEditingSummaryCell({ ...editingSummaryCell, label: e.target.value })
+                  }
+                  placeholder="e.g. Location"
+                  required
+                  className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#356df3]/20 focus:border-[#356df3]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold font-mono text-[#344054] mb-1">
+                  Value
+                </label>
+                <input
+                  type="text"
+                  value={editingSummaryCell.value}
+                  onChange={(e) =>
+                    setEditingSummaryCell({ ...editingSummaryCell, value: e.target.value })
+                  }
+                  placeholder="e.g. Mumbai, India"
+                  required
+                  className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#356df3]/20 focus:border-[#356df3]"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#e4e7ec]">
+                <button
+                  type="button"
+                  onClick={() => setEditingSummaryCell(null)}
+                  className="px-4 py-2 text-xs font-medium text-[#344054] border border-[#d0d5dd] rounded-lg hover:bg-[#f8f9fb] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 text-xs font-semibold bg-[#356df3] text-white rounded-lg hover:bg-[#2754c5] flex items-center gap-1.5 cursor-pointer active:scale-[0.98]"
+                >
+                  <Save className="h-3.5 w-3.5" />
+                  <span>Save Cell</span>
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

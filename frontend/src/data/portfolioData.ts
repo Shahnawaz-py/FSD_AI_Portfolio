@@ -47,7 +47,6 @@ export interface IndividualSkill {
   category: "All" | "Frontend" | "Backend" | "Languages" | "Databases" | "Data & AI" | "Tools";
   tag: string;
   color: string;
-  level: "Basic" | "Intermediate" | "Advanced";
 }
 
 export const PERSONAL_INFO = {
@@ -172,28 +171,28 @@ export const SKILL_GROUPS: SkillGroup[] = [
 ];
 
 export const INDIVIDUAL_SKILLS: IndividualSkill[] = [
-  { id: "html", name: "HTML5", category: "Frontend", tag: "Markup", color: "#E34F26", level: "Advanced" },
-  { id: "css", name: "CSS3", category: "Frontend", tag: "Styling", color: "#1572B6", level: "Advanced" },
-  { id: "js", name: "JavaScript", category: "Languages", tag: "ES6+ / Web", color: "#F7DF1E", level: "Advanced" },
-  { id: "ts", name: "TypeScript", category: "Languages", tag: "Type System", color: "#3178C6", level: "Intermediate" },
-  { id: "react", name: "React.js", category: "Frontend", tag: "UI Library", color: "#61DAFB", level: "Advanced" },
-  { id: "next", name: "Next.js", category: "Frontend", tag: "Full-Stack / SSR", color: "#000000", level: "Advanced" },
-  { id: "three", name: "Three.js", category: "Frontend", tag: "3D / WebGL", color: "#000000", level: "Basic" },
-  { id: "tailwind", name: "Tailwind CSS", category: "Frontend", tag: "Utility CSS", color: "#06B6D4", level: "Advanced" },
-  { id: "node", name: "Node.js", category: "Backend", tag: "Runtime", color: "#339933", level: "Advanced" },
-  { id: "express", name: "Express.js", category: "Backend", tag: "REST API", color: "#344054", level: "Advanced" },
-  { id: "python", name: "Python", category: "Languages", tag: "Core / Data / AI", color: "#3776AB", level: "Intermediate" },
-  { id: "java", name: "Java", category: "Languages", tag: "OOP / Systems", color: "#EA2D2E", level: "Basic" },
-  { id: "mongo", name: "MongoDB", category: "Databases", tag: "NoSQL DB", color: "#47A248", level: "Advanced" },
-  { id: "sql", name: "SQL", category: "Databases", tag: "Relational DB", color: "#336791", level: "Intermediate" },
-  { id: "ws", name: "WebSockets", category: "Backend", tag: "Real-Time", color: "#356DF3", level: "Intermediate" },
-  { id: "rest", name: "REST APIs", category: "Backend", tag: "Architecture", color: "#12B76A", level: "Advanced" },
-  { id: "pandas", name: "Pandas", category: "Data & AI", tag: "Data Analysis", color: "#150458", level: "Intermediate" },
-  { id: "powerbi", name: "Power BI", category: "Data & AI", tag: "BI Dashboard", color: "#F2C811", level: "Intermediate" },
-  { id: "ai", name: "AI & LLM APIs", category: "Data & AI", tag: "Integration", color: "#7A5AF8", level: "Intermediate" },
-  { id: "git", name: "Git & GitHub", category: "Tools", tag: "Version Control", color: "#F05032", level: "Advanced" },
-  { id: "figma", name: "Figma", category: "Tools", tag: "UI/UX Design", color: "#F24E1E", level: "Intermediate" },
-  { id: "docker", name: "Docker", category: "Tools", tag: "Containers", color: "#2496ED", level: "Basic" },
+  { id: "html", name: "HTML5", category: "Frontend", tag: "Markup", color: "#E34F26" },
+  { id: "css", name: "CSS3", category: "Frontend", tag: "Styling", color: "#1572B6" },
+  { id: "js", name: "JavaScript", category: "Languages", tag: "ES6+ / Web", color: "#F7DF1E" },
+  { id: "ts", name: "TypeScript", category: "Languages", tag: "Type System", color: "#3178C6" },
+  { id: "react", name: "React.js", category: "Frontend", tag: "UI Library", color: "#61DAFB" },
+  { id: "next", name: "Next.js", category: "Frontend", tag: "Full-Stack / SSR", color: "#000000" },
+  { id: "three", name: "Three.js", category: "Frontend", tag: "3D / WebGL", color: "#000000" },
+  { id: "tailwind", name: "Tailwind CSS", category: "Frontend", tag: "Utility CSS", color: "#06B6D4" },
+  { id: "node", name: "Node.js", category: "Backend", tag: "Runtime", color: "#339933" },
+  { id: "express", name: "Express.js", category: "Backend", tag: "REST API", color: "#344054" },
+  { id: "python", name: "Python", category: "Languages", tag: "Core / Data / AI", color: "#3776AB" },
+  { id: "java", name: "Java", category: "Languages", tag: "OOP / Systems", color: "#EA2D2E" },
+  { id: "mongo", name: "MongoDB", category: "Databases", tag: "NoSQL DB", color: "#47A248" },
+  { id: "sql", name: "SQL", category: "Databases", tag: "Relational DB", color: "#336791" },
+  { id: "ws", name: "WebSockets", category: "Backend", tag: "Real-Time", color: "#356DF3" },
+  { id: "rest", name: "REST APIs", category: "Backend", tag: "Architecture", color: "#12B76A" },
+  { id: "pandas", name: "Pandas", category: "Data & AI", tag: "Data Analysis", color: "#150458" },
+  { id: "powerbi", name: "Power BI", category: "Data & AI", tag: "BI Dashboard", color: "#F2C811" },
+  { id: "ai", name: "AI & LLM APIs", category: "Data & AI", tag: "Integration", color: "#7A5AF8" },
+  { id: "git", name: "Git & GitHub", category: "Tools", tag: "Version Control", color: "#F05032" },
+  { id: "figma", name: "Figma", category: "Tools", tag: "UI/UX Design", color: "#F24E1E" },
+  { id: "docker", name: "Docker", category: "Tools", tag: "Containers", color: "#2496ED" },
 ];
 
 export const PROJECTS_DATA: ProjectItem[] = [

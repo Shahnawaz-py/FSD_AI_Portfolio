@@ -79,7 +79,7 @@ export default async function OpenGraphImage() {
               Software Engineer | Full Stack & AI
             </span>
             <span style={{ fontSize: "12px", fontWeight: 500, color: "#d1d5db" }}>
-              Software Engineer, Full-Stack & AI
+              Software Engineer Full-Stack & AI
             </span>
           </div>
 

@@ -17,7 +17,7 @@ interface AboutData {
   summaryItems: SummaryItem[];
 }
 
-const DEFAULT_ABOUT: AboutData = {
+export const DEFAULT_ABOUT: AboutData = {
   eyebrow: "About Me",
   headline: "More Than Just A Coder",
   paragraphs: [
@@ -110,11 +110,13 @@ export default function About() {
       .then((data) => {
         if (data) {
           setAbout({
-            ...DEFAULT_ABOUT,
+            eyebrow: data.eyebrow || DEFAULT_ABOUT.eyebrow,
+            headline: data.headline || DEFAULT_ABOUT.headline,
             paragraphs:
               Array.isArray(data.paragraphs) && data.paragraphs.length > 0
                 ? data.paragraphs
                 : DEFAULT_ABOUT.paragraphs,
+            summaryTitle: data.summaryTitle || DEFAULT_ABOUT.summaryTitle,
             summaryItems:
               Array.isArray(data.summaryItems) && data.summaryItems.length > 0
                 ? data.summaryItems

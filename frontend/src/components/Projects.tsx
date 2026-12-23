@@ -370,23 +370,6 @@ export default function Projects() {
               <ChevronRight className="h-5 w-5" />
             </button>
 
-            {/* Left & Right Edge Blur Overlays */}
-            <div
-              aria-hidden="true"
-              className="hidden sm:block pointer-events-none absolute inset-y-0 left-0 z-20 w-12 lg:w-16 bg-[#090d16]/55 backdrop-blur-[8px]"
-              style={{
-                WebkitMaskImage: "linear-gradient(to right, black 45%, transparent 100%)",
-                maskImage: "linear-gradient(to right, black 45%, transparent 100%)",
-              }}
-            />
-            <div
-              aria-hidden="true"
-              className="hidden sm:block pointer-events-none absolute inset-y-0 right-0 z-20 w-12 lg:w-16 bg-[#090d16]/55 backdrop-blur-[8px]"
-              style={{
-                WebkitMaskImage: "linear-gradient(to left, black 45%, transparent 100%)",
-                maskImage: "linear-gradient(to left, black 45%, transparent 100%)",
-              }}
-            />
             <div
               ref={trackRef}
               className="flex w-max gap-12 lg:gap-20 items-stretch will-change-transform"
