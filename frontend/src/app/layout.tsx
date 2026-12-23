@@ -19,7 +19,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Shahnawaz | Software Engineer & Full-Stack Developer",
+  title: "Shahnawaz | Software Engineer Full-Stack &  AI",
   description:
     "Personal engineering portfolio of Shahnawaz. Building digital products, scalable full-stack web applications, and data-driven systems with Next.js, Node.js, and MongoDB.",
   keywords: [
