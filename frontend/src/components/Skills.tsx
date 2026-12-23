@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import { Code2 } from "lucide-react";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { Code2, AlertCircle, RefreshCw } from "lucide-react";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api";
 
@@ -10,6 +10,16 @@ interface SkillCardItem {
   id?: string;
   logo?: string;
   name: string;
+  area?: string;
+  areaId?: string | null;
+  orderIndex?: number;
+}
+
+interface SkillAreaItem {
+  _id: string;
+  name: string;
+  orderIndex?: number;
+  skillCount?: number;
 }
 
 const DEVICON_MAP: Record<string, string> = {
@@ -123,31 +133,77 @@ export function SkillIcon({ logoKey, name }: { logoKey: string; name: string }) 
 
 export default function Skills() {
   const [skillsList, setSkillsList] = useState<SkillCardItem[]>([]);
+  const [areasList, setAreasList] = useState<SkillAreaItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [isGridVisible, setIsGridVisible] = useState(false);
   const gridRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    fetch(`${API_BASE}/skills`)
-      .then((res) => {
-        if (res.ok) return res.json();
-        throw new Error("Failed to load skills");
-      })
-      .then((data) => {
-        if (Array.isArray(data)) {
-          const validSkills = data.filter((item) => item && item.name && item.logo);
-          setSkillsList(validSkills);
-        } else {
-          setSkillsList([]);
-        }
-      })
-      .catch(() => {
-        setSkillsList([]);
-      })
-      .finally(() => {
-        setLoading(false);
-      });
+  const loadSkills = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [skillsRes, areasRes] = await Promise.all([
+        fetch(`${API_BASE}/skills`, { cache: "no-store" }),
+        fetch(`${API_BASE}/skills/areas`, { cache: "no-store" }).catch(() => null),
+      ]);
+
+      if (!skillsRes.ok) {
+        throw new Error(`Failed to fetch skills (HTTP ${skillsRes.status})`);
+      }
+
+      const skillsData = await skillsRes.json();
+      const validSkills = Array.isArray(skillsData)
+        ? skillsData.filter((item) => item && item.name && item.logo)
+        : [];
+      setSkillsList(validSkills);
+
+      if (areasRes && areasRes.ok) {
+        const areasData = await areasRes.json();
+        setAreasList(
+          Array.isArray(areasData)
+            ? areasData.filter((a) => a && typeof a.name === "string" && a.name.trim())
+            : []
+        );
+      } else {
+        // Fallback: preserve compatibility if an older backend doesn't yet expose /areas
+        setAreasList([]);
+      }
+    } catch {
+      setError("Could not load skills right now. Please try again.");
+      setSkillsList([]);
+      setAreasList([]);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    loadSkills();
+  }, [loadSkills]);
+
+  // Build ordered category groups directly from database SkillArea records + any skill areas
+  const groupedSkills: { key: string; area: string; items: SkillCardItem[] }[] = areasList.map(
+    (areaDoc) => ({
+      key: areaDoc._id || areaDoc.name,
+      area: areaDoc.name.trim(),
+      items: [],
+    })
+  );
+
+  for (const skill of skillsList) {
+    const areaName = (skill.area || "Tools & Design").trim();
+    const existing = groupedSkills.find(
+      (g) =>
+        (g.key && skill.areaId && String(g.key) === String(skill.areaId)) ||
+        g.area.toLowerCase() === areaName.toLowerCase()
+    );
+    if (existing) {
+      existing.items.push(skill);
+    } else {
+      groupedSkills.push({ key: areaName, area: areaName, items: [skill] });
+    }
+  }
 
   useEffect(() => {
     const grid = gridRef.current;
@@ -161,12 +217,12 @@ export default function Skills() {
           observer.disconnect();
         }
       },
-      { threshold: 0.08 }
+      { threshold: 0.05 }
     );
 
     observer.observe(grid);
     return () => observer.disconnect();
-  }, [loading, skillsList.length]);
+  }, [loading, groupedSkills.length]);
 
   return (
     <section id="skills" className="relative py-20 lg:py-28 bg-transparent transition-colors duration-300">
@@ -183,68 +239,98 @@ export default function Skills() {
           </div>
         </div>
 
-        {/* Individual Skills Grid with Larger Icons, Names & Expertise Level */}
+        {/* Grouped Area Panels */}
         {loading ? (
-          <div
-            className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-5 animate-pulse"
-            aria-busy="true"
-            aria-label="Loading skills"
-          >
-            {Array.from({ length: 12 }).map((_, idx) => (
+          <div className="space-y-6 animate-pulse" aria-busy="true" aria-label="Loading skills">
+            {[4, 3, 2].map((count, gIdx) => (
               <div
-                key={idx}
-                className="p-4 h-[172px] w-full rounded-2xl bg-white/6 backdrop-blur-md border border-white/14 flex flex-col items-center justify-center gap-2.5"
+                key={gIdx}
+                className="rounded-2xl bg-[#111827]/75 backdrop-blur-md border border-white/10 p-5 sm:p-6 space-y-5"
               >
-                <div className="h-14 w-14 rounded-2xl bg-white/12 mb-1" />
-                <div className="h-4 w-20 rounded bg-white/12" />
-                <div className="h-3 w-14 rounded bg-white/8" />
+                <div className="flex items-center justify-between">
+                  <div className="h-5 w-32 rounded bg-white/10" />
+                  <div className="h-4 w-8 rounded bg-white/8" />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                  {Array.from({ length: count }).map((_, idx) => (
+                    <div
+                      key={idx}
+                      className="px-4 py-3.5 rounded-xl bg-white/[0.04] border border-white/10 flex items-center gap-3.5"
+                    >
+                      <div className="h-10 w-10 rounded-xl bg-white/12 shrink-0" />
+                      <div className="h-4 w-24 rounded bg-white/10" />
+                    </div>
+                  ))}
+                </div>
               </div>
             ))}
           </div>
-        ) : skillsList.length === 0 ? (
+        ) : error ? (
+          <div className="py-12 px-6 text-center rounded-2xl bg-[#111827]/75 backdrop-blur-md border border-red-500/30 space-y-3">
+            <AlertCircle className="h-6 w-6 text-red-400 mx-auto" />
+            <p className="text-sm text-[#f9fafb]">{error}</p>
+            <button
+              type="button"
+              onClick={loadSkills}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#356df3] hover:bg-[#2754c5] text-white text-xs font-semibold transition-colors cursor-pointer"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>Retry</span>
+            </button>
+          </div>
+        ) : groupedSkills.length === 0 ? (
           <div className="py-12 text-center text-sm text-[#667085] dark:text-[#F4F6F8] bg-white dark:bg-[#111827] border border-[#e4e7ec] dark:border-[#1f2937] rounded-2xl">
             No skills added yet
           </div>
         ) : (
-          <div
-            ref={gridRef}
-            className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 sm:gap-5"
-          >
-            {skillsList.map((skill, idx) => {
-              const row = Math.floor(idx / 6);
-              const col = idx % 6;
-              const rowDelay = row * 1100 + col * 90;
-
-              return (
-                <div
-                  key={skill._id || skill.id || idx}
-                  style={{
-                    transitionProperty: "transform, opacity",
-                    transitionDuration: "1100ms",
-                    transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)",
-                    transitionDelay: isGridVisible ? `${rowDelay}ms` : "0ms",
-                    transform: isGridVisible
-                      ? "perspective(700px) rotateX(0deg) translateY(0px) scale(1)"
-                      : "perspective(700px) rotateX(16deg) translateY(36px) scale(0.92)",
-                    opacity: isGridVisible ? 1 : 0,
-                  }}
-                >
-                  <div
-                    className="p-4 h-[172px] w-full rounded-2xl bg-white/6 backdrop-blur-md border border-white/14 hover:bg-white/11 hover:border-[#356df3]/60 hover:-translate-y-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.3)] inset-shadow-xs inset-shadow-white/15 transition-[transform,background-color,border-color,box-shadow] duration-200 ease-out group flex flex-col items-center justify-center text-center gap-2"
-                  >
-                    {/* Devicon Logo Container */}
-                    <div className="h-14 w-14 rounded-2xl bg-white/90 backdrop-blur-sm border border-white/30 group-hover:bg-white group-hover:border-[#356df3]/60 shadow-sm transition-[background-color,border-color,box-shadow] duration-200 flex items-center justify-center shrink-0 mb-1">
-                      <SkillIcon logoKey={skill.logo || skill.id || skill.name} name={skill.name} />
-                    </div>
-
-                    {/* Name of Skill */}
-                    <h3 className="text-sm sm:text-[15px] font-bold text-[#f9fafb] group-hover:text-[#60a5fa] transition-colors tracking-tight line-clamp-1 w-full">
-                      {skill.name}
-                    </h3>
-                  </div>
+          <div ref={gridRef} className="space-y-6">
+            {groupedSkills.map((group, gIdx) => (
+              <div
+                key={group.key}
+                style={{
+                  transitionProperty: "transform, opacity",
+                  transitionDuration: "900ms",
+                  transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)",
+                  transitionDelay: isGridVisible ? `${gIdx * 160}ms` : "0ms",
+                  transform: isGridVisible ? "translateY(0px)" : "translateY(28px)",
+                  opacity: isGridVisible ? 1 : 0,
+                }}
+                className="rounded-2xl bg-[#111827]/75 backdrop-blur-md border border-white/10 p-5 sm:p-6 shadow-[0_8px_32px_rgba(0,0,0,0.3)] inset-shadow-xs inset-shadow-white/5"
+              >
+                {/* Area Header + Zero-Padded Count */}
+                <div className="flex items-center justify-between gap-4 mb-5">
+                  <h3 className="text-base sm:text-lg font-bold text-[#f9fafb] tracking-tight">
+                    {group.area}
+                  </h3>
+                  <span className="text-xs font-mono text-[#9ca3af] tabular-nums">
+                    {String(group.items.length).padStart(2, "0")}
+                  </span>
                 </div>
-              );
-            })}
+
+                {/* 4-Column Horizontal Skill Cards (or empty category notice) */}
+                {group.items.length === 0 ? (
+                  <div className="px-4 py-5 rounded-xl bg-white/[0.03] border border-dashed border-white/10 text-xs text-[#9ca3af] text-center">
+                    No skills added in this category yet.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                    {group.items.map((skill, idx) => (
+                      <div
+                        key={skill._id || skill.id || idx}
+                        className="px-4 py-3.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 hover:border-[#356df3]/55 hover:-translate-y-0.5 transition-[transform,background-color,border-color] duration-150 ease-out group flex items-center gap-3.5"
+                      >
+                        <div className="h-10 w-10 rounded-xl bg-white shadow-xs flex items-center justify-center shrink-0">
+                          <SkillIcon logoKey={skill.logo || skill.id || skill.name} name={skill.name} />
+                        </div>
+                        <span className="text-sm font-semibold text-[#f9fafb] group-hover:text-[#60a5fa] transition-colors tracking-tight truncate">
+                          {skill.name}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
           </div>
         )}
       </div>

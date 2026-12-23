@@ -77,6 +77,26 @@ export default function AdminPage() {
   const [categoryOptions, setCategoryOptions] = useState<string[]>(["Internship", "College", "Freelance"]);
   const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
   const [categorySearch, setCategorySearch] = useState("");
+  const [areaOptions, setAreaOptions] = useState<string[]>([]);
+  const [skillAreas, setSkillAreas] = useState<
+    { _id: string; name: string; orderIndex: number; skillCount?: number }[]
+  >([]);
+  const [skillsError, setSkillsError] = useState("");
+  const [areaDropdownOpen, setAreaDropdownOpen] = useState(false);
+  const [areaSearch, setAreaSearch] = useState("");
+  const [isAddSectionModalOpen, setIsAddSectionModalOpen] = useState(false);
+  const [newSectionName, setNewSectionName] = useState("");
+  const [newSectionOrder, setNewSectionOrder] = useState("");
+  const [isSavingSection, setIsSavingSection] = useState(false);
+  const [editingSection, setEditingSection] = useState<{
+    _id: string;
+    name: string;
+    orderIndex: string;
+  } | null>(null);
+  const [isSavingEditSection, setIsSavingEditSection] = useState(false);
+  const [isSavingModal, setIsSavingModal] = useState(false);
+  const [copyTargetArea, setCopyTargetArea] = useState("");
+  const [isCopyingSkill, setIsCopyingSkill] = useState(false);
   const [previewProject, setPreviewProject] = useState<any | null>(null);
   const [previewAcademic, setPreviewAcademic] = useState<any | null>(null);
   const [previewSkill, setPreviewSkill] = useState<any | null>(null);
@@ -108,6 +128,8 @@ export default function AdminPage() {
   useEffect(() => {
     const anyModalOpen =
       isModalOpen ||
+      isAddSectionModalOpen ||
+      Boolean(editingSection) ||
       Boolean(previewProject) ||
       Boolean(previewAcademic) ||
       Boolean(previewSkill) ||
@@ -123,6 +145,8 @@ export default function AdminPage() {
     };
   }, [
     isModalOpen,
+    isAddSectionModalOpen,
+    editingSection,
     previewProject,
     previewAcademic,
     previewSkill,
@@ -147,20 +171,55 @@ export default function AdminPage() {
   const fetchAllTabs = async () => {
     setLoading(true);
     try {
-      const [projRes, expRes, acadRes, skillRes, msgRes, aboutRes] = await Promise.all([
-        fetch(`${API_BASE}/projects`),
-        fetch(`${API_BASE}/experience`),
-        fetch(`${API_BASE}/academics`),
-        fetch(`${API_BASE}/skills`),
+      const [projRes, expRes, acadRes, skillRes, areasRes, msgRes, aboutRes] = await Promise.all([
+        fetch(`${API_BASE}/projects`, { cache: "no-store" }),
+        fetch(`${API_BASE}/experience`, { cache: "no-store" }),
+        fetch(`${API_BASE}/academics`, { cache: "no-store" }),
+        fetch(`${API_BASE}/skills`, { cache: "no-store" }),
+        fetch(`${API_BASE}/skills/areas`, { cache: "no-store" }).catch(() => null),
         fetch(`${API_BASE}/messages`, {
+          cache: "no-store",
           headers: token ? { Authorization: `Bearer ${token}` } : {},
         }),
-        fetch(`${API_BASE}/about`),
+        fetch(`${API_BASE}/about`, { cache: "no-store" }),
       ]);
       if (projRes.ok) setProjects(await projRes.json());
       if (expRes.ok) setExperiences(await expRes.json());
       if (acadRes.ok) setAcademics(await acadRes.json());
-      if (skillRes.ok) setSkills(await skillRes.json());
+
+      let loadedAreaDocs: { _id: string; name: string; orderIndex: number; skillCount?: number }[] = [];
+      let mergedAreas: string[] = [];
+      if (areasRes && areasRes.ok) {
+        const areasJson = await areasRes.json();
+        if (Array.isArray(areasJson)) {
+          loadedAreaDocs = areasJson;
+          mergedAreas = areasJson
+            .map((a: any) => (a?.name || "").trim())
+            .filter(Boolean);
+        }
+        setSkillsError("");
+      } else {
+        setSkillsError("Could not load skill categories from backend.");
+      }
+
+      if (skillRes.ok) {
+        const loadedSkills = await skillRes.json();
+        setSkills(Array.isArray(loadedSkills) ? loadedSkills : []);
+        if (Array.isArray(loadedSkills)) {
+          const dbAreas = loadedSkills
+            .map((s: any) => (s.area || "").trim())
+            .filter(Boolean);
+          for (const a of dbAreas) {
+            if (!mergedAreas.some((m) => m.toLowerCase() === a.toLowerCase())) {
+              mergedAreas.push(a);
+            }
+          }
+        }
+      } else {
+        setSkillsError("Could not load skills from backend.");
+      }
+      setSkillAreas(loadedAreaDocs);
+      setAreaOptions(mergedAreas);
       if (msgRes.ok) setMessages(await msgRes.json());
       if (aboutRes.ok) {
         const aData = await aboutRes.json();
@@ -225,7 +284,47 @@ export default function AdminPage() {
   const fetchTabData = async (tab: string) => {
     setLoading(true);
     try {
+      if (tab === "skills") {
+        const [skillRes, areasRes] = await Promise.all([
+          fetch(`${API_BASE}/skills`, { cache: "no-store" }),
+          fetch(`${API_BASE}/skills/areas`, { cache: "no-store" }),
+        ]);
+
+        if (!skillRes.ok || !areasRes.ok) {
+          setSkillsError("Failed to refresh skills and categories from the database.");
+          if (!skillRes.ok && !areasRes.ok) {
+            setApiOnline(false);
+          }
+          return;
+        }
+
+        const [skillsJson, areasJson] = await Promise.all([
+          skillRes.json(),
+          areasRes.json(),
+        ]);
+
+        const safeSkills = Array.isArray(skillsJson) ? skillsJson : [];
+        const safeAreas = Array.isArray(areasJson) ? areasJson : [];
+        setSkills(safeSkills);
+        setSkillAreas(safeAreas);
+
+        const mergedAreas = safeAreas
+          .map((a: any) => (a?.name || "").trim())
+          .filter(Boolean);
+        for (const s of safeSkills) {
+          const name = (s?.area || "").trim();
+          if (name && !mergedAreas.some((m: string) => m.toLowerCase() === name.toLowerCase())) {
+            mergedAreas.push(name);
+          }
+        }
+        setAreaOptions(mergedAreas);
+        setSkillsError("");
+        setApiOnline(true);
+        return;
+      }
+
       const res = await fetch(`${API_BASE}/${tab}`, {
+        cache: "no-store",
         headers: tab === "messages" && token ? { Authorization: `Bearer ${token}` } : {},
       });
       if (res.ok) {
@@ -233,7 +332,6 @@ export default function AdminPage() {
         if (tab === "projects") setProjects(data);
         if (tab === "experience") setExperiences(data);
         if (tab === "academics") setAcademics(data);
-        if (tab === "skills") setSkills(data);
         if (tab === "messages") setMessages(data);
         if (tab === "about") {
           setAboutData({
@@ -254,6 +352,9 @@ export default function AdminPage() {
       }
     } catch (err) {
       console.error(err);
+      if (tab === "skills") {
+        setSkillsError("Network error while loading skills from the backend.");
+      }
       setApiOnline(false);
     } finally {
       setLoading(false);
@@ -297,6 +398,222 @@ export default function AdminPage() {
     }
   };
 
+  const handleUnauthorized = () => {
+    setToken(null);
+    localStorage.removeItem("portfolio_admin_token");
+    setAuthError("Session expired. Please sign in again.");
+  };
+
+  const handleDeleteArea = async (areaName: string) => {
+    const cleanName = areaName.trim();
+    const matchingArea = skillAreas.find(
+      (a) => a.name.trim().toLowerCase() === cleanName.toLowerCase()
+    );
+    const matchingCount = skills.filter(
+      (s) => (s.area || "").trim().toLowerCase() === cleanName.toLowerCase()
+    ).length;
+
+    const msg =
+      matchingCount > 0
+        ? `Delete the "${cleanName}" category and all ${matchingCount} skill(s) inside it from the database? This cannot be undone.`
+        : `Delete the "${cleanName}" category from the database?`;
+
+    if (!window.confirm(msg)) return;
+
+    try {
+      const endpoint = matchingArea?._id
+        ? `${API_BASE}/skills/areas/${matchingArea._id}`
+        : `${API_BASE}/skills/area/${encodeURIComponent(cleanName)}`;
+
+      const res = await fetch(endpoint, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (res.status === 401) {
+        handleUnauthorized();
+        return;
+      }
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        alert(data.message || "Failed to delete skill category.");
+        return;
+      }
+
+      if (editingItem?.area?.trim().toLowerCase() === cleanName.toLowerCase()) {
+        setEditingItem({ ...editingItem, area: "", areaId: undefined });
+      }
+      setStatusMessage(
+        data.message || `Deleted "${cleanName}" category.`
+      );
+      await fetchTabData("skills");
+    } catch {
+      alert("Network error while deleting category. Please check your connection and try again.");
+    }
+  };
+
+  const handleCreateSection = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = newSectionName.trim();
+    if (!trimmed) {
+      alert("Please enter a category name.");
+      return;
+    }
+
+    const alreadyExists = areaOptions.some(
+      (opt) => opt.toLowerCase() === trimmed.toLowerCase()
+    );
+    if (alreadyExists) {
+      alert(`Category "${trimmed}" already exists.`);
+      return;
+    }
+
+    const body: { name: string; orderIndex?: number } = { name: trimmed };
+    if (newSectionOrder.trim() !== "") {
+      const parsedOrder = Number(newSectionOrder);
+      if (!Number.isFinite(parsedOrder) || parsedOrder < 0) {
+        alert("Display order must be a non-negative number.");
+        return;
+      }
+      body.orderIndex = Math.floor(parsedOrder);
+    }
+
+    setIsSavingSection(true);
+    try {
+      const res = await fetch(`${API_BASE}/skills/areas`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(body),
+      });
+
+      if (res.status === 401) {
+        handleUnauthorized();
+        return;
+      }
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        alert(data.message || "Failed to create new category.");
+        return;
+      }
+
+      setNewSectionName("");
+      setNewSectionOrder("");
+      setIsAddSectionModalOpen(false);
+      setStatusMessage(`Created category "${data?.name || trimmed}".`);
+      await fetchTabData("skills");
+    } catch {
+      alert("Network error while creating category. Please try again.");
+    } finally {
+      setIsSavingSection(false);
+    }
+  };
+
+  const handleUpdateSection = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingSection) return;
+    const trimmed = editingSection.name.trim();
+    if (!trimmed) {
+      alert("Category name cannot be empty.");
+      return;
+    }
+
+    const payload: { name: string; orderIndex?: number } = { name: trimmed };
+    if (editingSection.orderIndex.trim() !== "") {
+      const parsedOrder = Number(editingSection.orderIndex);
+      if (!Number.isFinite(parsedOrder) || parsedOrder < 0) {
+        alert("Display order must be a non-negative number.");
+        return;
+      }
+      payload.orderIndex = Math.floor(parsedOrder);
+    }
+
+    setIsSavingEditSection(true);
+    try {
+      const res = await fetch(`${API_BASE}/skills/areas/${editingSection._id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (res.status === 401) {
+        handleUnauthorized();
+        return;
+      }
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        alert(data.message || "Failed to update category.");
+        return;
+      }
+
+      setEditingSection(null);
+      setStatusMessage(
+        data.updatedSkills > 0
+          ? `Updated category to "${data.name}" and synced ${data.updatedSkills} skill(s).`
+          : `Updated category "${data.name}".`
+      );
+      await fetchTabData("skills");
+    } catch {
+      alert("Network error while updating category. Please try again.");
+    } finally {
+      setIsSavingEditSection(false);
+    }
+  };
+
+  const handleCopySkillToArea = async () => {
+    if (!editingItem || !editingItem._id || !copyTargetArea.trim()) return;
+    const targetName = copyTargetArea.trim();
+    const targetAreaDoc = skillAreas.find(
+      (a) => a.name.trim().toLowerCase() === targetName.toLowerCase()
+    );
+
+    setIsCopyingSkill(true);
+    try {
+      const res = await fetch(`${API_BASE}/skills`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          name: editingItem.name.trim(),
+          logo: editingItem.logo.trim(),
+          area: targetAreaDoc ? targetAreaDoc.name : targetName,
+          areaId: targetAreaDoc ? targetAreaDoc._id : undefined,
+        }),
+      });
+
+      if (res.status === 401) {
+        handleUnauthorized();
+        return;
+      }
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        alert(data.message || "Failed to copy skill to selected category.");
+        return;
+      }
+
+      setCopyTargetArea("");
+      setStatusMessage(`Added "${data.name}" to "${data.area}" as well.`);
+      await fetchTabData("skills");
+    } catch {
+      alert("Network error while copying skill.");
+    } finally {
+      setIsCopyingSkill(false);
+    }
+  };
+
   const openMessagePreview = async (msg: any) => {
     setPreviewMessage(msg);
     if (!msg.isRead && msg._id && token) {
@@ -326,7 +643,15 @@ export default function AdminPage() {
       fetchTabData(tab);
       return;
     }
-    if (!confirm("Are you sure you want to delete this entry?")) return;
+    if (tab === "skills") {
+      const targetSkill = skills.find((item) => item._id === id);
+      const confirmLabel = targetSkill
+        ? `Delete skill "${targetSkill.name}" from "${targetSkill.area || "this category"}"?`
+        : "Are you sure you want to delete this skill?";
+      if (!window.confirm(confirmLabel)) return;
+    } else {
+      if (!confirm("Are you sure you want to delete this entry?")) return;
+    }
 
     try {
       const res = await fetch(`${API_BASE}/${tab}/${id}`, {
@@ -347,11 +672,9 @@ export default function AdminPage() {
         setStatusMessage(
           res.ok ? "Item deleted successfully." : "Item was already removed from database."
         );
-        fetchTabData(tab);
+        await fetchTabData(tab);
       } else if (res.status === 401) {
-        setToken(null);
-        localStorage.removeItem("portfolio_admin_token");
-        setAuthError("Session expired. Please sign in again.");
+        handleUnauthorized();
       } else {
         alert(data.message || "Failed to delete item.");
       }
@@ -398,11 +721,17 @@ export default function AdminPage() {
         relevantSubjects: "",
       });
     } else if (type === "skills") {
+      const defaultArea = skillAreas[0]?.name || areaOptions[0] || "";
       setEditingItem({
         logo: "",
         name: "",
+        area: defaultArea,
+        areaId: skillAreas[0]?._id || undefined,
       });
     }
+    setCopyTargetArea("");
+    setAreaDropdownOpen(false);
+    setAreaSearch("");
     setIsModalOpen(true);
   };
 
@@ -410,6 +739,9 @@ export default function AdminPage() {
     setModalType(type);
     setUploadedFileName(item.image ? "Uploaded image" : "");
     setCategorySearch("");
+    setCopyTargetArea("");
+    setAreaDropdownOpen(false);
+    setAreaSearch("");
     setCategoryDropdownOpen(false);
     if (type === "projects") {
       const existingCats = projects.map((p) => p.category).filter(Boolean);
@@ -426,7 +758,34 @@ export default function AdminPage() {
 
   const handleSaveModal = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSavingModal) return;
+
     const payload = { ...editingItem };
+
+    if (modalType === "skills") {
+      const cleanName = (payload.name || "").trim();
+      const cleanLogo = (payload.logo || "").trim();
+      const cleanArea = (payload.area || "").trim();
+      if (!cleanName) {
+        alert("Skill name is required.");
+        return;
+      }
+      if (!cleanLogo) {
+        alert("Skill logo (keyword, URL, or uploaded image) is required.");
+        return;
+      }
+      if (!cleanArea) {
+        alert("Please select or create a category for this skill.");
+        return;
+      }
+      const matchedArea = skillAreas.find(
+        (a) => a.name.trim().toLowerCase() === cleanArea.toLowerCase()
+      );
+      payload.name = cleanName;
+      payload.logo = cleanLogo;
+      payload.area = matchedArea ? matchedArea.name : cleanArea;
+      payload.areaId = matchedArea ? matchedArea._id : undefined;
+    }
 
     // Format arrays
     if (typeof payload.features === "string") {
@@ -446,6 +805,7 @@ export default function AdminPage() {
     const url = isEdit ? `${API_BASE}/${modalType}/${payload._id}` : `${API_BASE}/${modalType}`;
     const method = isEdit ? "PUT" : "POST";
 
+    setIsSavingModal(true);
     try {
       const res = await fetch(url, {
         method,
@@ -456,16 +816,27 @@ export default function AdminPage() {
         body: JSON.stringify(payload),
       });
 
+      if (res.status === 401) {
+        handleUnauthorized();
+        return;
+      }
+
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
         setIsModalOpen(false);
-        setStatusMessage(`${modalType.slice(0, -1)} saved successfully!`);
-        fetchTabData(modalType);
+        setStatusMessage(
+          modalType === "skills"
+            ? `${isEdit ? "Updated" : "Added"} "${data?.name || payload.name}" in "${data?.area || payload.area}".`
+            : `${modalType.slice(0, -1)} saved successfully!`
+        );
+        await fetchTabData(modalType);
       } else {
-        const data = await res.json();
         alert(data.message || "Failed to save.");
       }
     } catch (err) {
-      alert("Error communicating with server.");
+      alert("Error communicating with server. Please check your connection and try again.");
+    } finally {
+      setIsSavingModal(false);
     }
   };
 
@@ -760,6 +1131,27 @@ export default function AdminPage() {
               <RefreshCw className="h-4 w-4 text-[#356df3]" />
               <span>Refresh Messages</span>
             </button>
+          ) : activeTab === "skills" ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => {
+                  setNewSectionName("");
+                  setNewSectionOrder("");
+                  setIsAddSectionModalOpen(true);
+                }}
+                className="px-4 py-2 bg-white hover:bg-[#f8f9fb] text-[#356df3] border border-[#356df3]/40 font-medium text-sm rounded-lg flex items-center gap-1.5 shadow-2xs transition-colors active:scale-[0.98] cursor-pointer"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Add New Section</span>
+              </button>
+              <button
+                onClick={() => openCreateModal("skills")}
+                className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-sm rounded-lg flex items-center gap-1.5 shadow-xs transition-colors active:scale-[0.98] cursor-pointer"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Add New skill</span>
+              </button>
+            </div>
           ) : (
             <button
               onClick={() => openCreateModal(activeTab)}
@@ -1014,6 +1406,11 @@ export default function AdminPage() {
                             <div className="min-w-0">
                               <div className="flex items-center gap-2">
                                 <span className="text-sm font-bold text-[#101828] truncate">{sk.name}</span>
+                                {sk.area && (
+                                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-50 text-[#356df3] shrink-0">
+                                    {sk.area}
+                                  </span>
+                                )}
                               </div>
                               <p className="text-xs font-mono text-[#667085] truncate mt-0.5">
                                 Logo: {sk.logo?.startsWith("data:image/") ? "Custom uploaded image" : sk.logo}
@@ -1368,58 +1765,200 @@ export default function AdminPage() {
             {/* SKILLS TAB */}
             {activeTab === "skills" && (
               <>
-                {skills.length === 0 ? (
-                  <div className="p-12 text-center bg-white border border-dashed border-[#d0d5dd] rounded-2xl">
-                    <p className="text-[#667085] text-sm mb-3">No skills found in database.</p>
+                {skillsError && (
+                  <div className="mb-4 p-3.5 bg-red-50 border border-red-200 text-red-700 text-xs sm:text-sm rounded-xl flex items-center justify-between gap-3">
+                    <span className="flex items-center gap-2 font-medium">
+                      <AlertCircle className="h-4 w-4 shrink-0" />
+                      {skillsError}
+                    </span>
                     <button
-                      onClick={() => openCreateModal("skills")}
-                      className="px-4 py-2 text-xs font-medium bg-[#356df3] text-white rounded-lg hover:bg-[#2754c5]"
+                      type="button"
+                      onClick={() => fetchTabData("skills")}
+                      className="px-3 py-1 bg-white border border-red-200 rounded-lg text-xs font-semibold hover:bg-red-100 shrink-0 cursor-pointer"
                     >
-                      Add First Skill
+                      Retry
                     </button>
                   </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {skills.map((sk, idx) => (
-                      <div
-                        key={sk._id || idx}
-                        className="bg-white border border-[#e4e7ec] rounded-xl p-4 shadow-xs flex flex-col justify-between gap-4"
-                      >
-                        <div className="space-y-1.5 min-w-0">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="text-[11px] font-mono text-[#667085] truncate">
-                              Logo: {sk.logo?.startsWith("data:image/") ? "Custom uploaded image" : sk.logo}
-                            </span>
-                          </div>
-                          <h3 className="text-base font-bold text-[#101828] truncate">{sk.name}</h3>
-                        </div>
+                )}
 
-                        <div className="flex items-center gap-2 pt-3 border-t border-[#f2f4f7]">
-                          <button
-                            onClick={() => openEditModal("skills", sk)}
-                            className="flex-1 px-2.5 py-1.5 text-xs text-[#344054] border border-[#d0d5dd] rounded-lg hover:bg-[#f8f9fb] flex items-center justify-center gap-1"
-                          >
-                            <Edit2 className="h-3.5 w-3.5" />
-                            <span>Edit</span>
-                          </button>
-                          <button
-                            onClick={() => handleDelete("skills", sk._id)}
-                            className="flex-1 px-2.5 py-1.5 text-xs text-red-600 border border-red-200 rounded-lg hover:bg-red-50 flex items-center justify-center gap-1"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                            <span>Delete</span>
-                          </button>
-                          <button
-                            onClick={() => setPreviewSkill(sk)}
-                            className="p-1.5 text-xs text-[#356df3] border border-blue-200 rounded-lg hover:bg-blue-50 flex items-center justify-center shrink-0"
-                            title="Preview skill"
-                            aria-label="Preview skill"
-                          >
-                            <Eye className="h-3.5 w-3.5" />
-                          </button>
+                {skills.length === 0 && skillAreas.length === 0 && areaOptions.length === 0 ? (
+                  <div className="p-12 text-center bg-white border border-dashed border-[#d0d5dd] rounded-2xl">
+                    <p className="text-[#667085] text-sm mb-3">No skill categories or skills found in database.</p>
+                    <div className="flex flex-wrap items-center justify-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNewSectionName("");
+                          setNewSectionOrder("");
+                          setIsAddSectionModalOpen(true);
+                        }}
+                        className="px-4 py-2 text-xs font-medium bg-white text-[#356df3] border border-[#356df3]/40 rounded-lg hover:bg-blue-50 cursor-pointer"
+                      >
+                        Add First Section
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openCreateModal("skills")}
+                        className="px-4 py-2 text-xs font-medium bg-[#356df3] text-white rounded-lg hover:bg-[#2754c5] cursor-pointer"
+                      >
+                        Add First Skill
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-6">
+                    {(() => {
+                      // Single source of truth: seed panels directly from DB skillAreas (in DB orderIndex order)
+                      const groups: {
+                        _id?: string;
+                        area: string;
+                        orderIndex: number;
+                        items: any[];
+                      }[] =
+                        skillAreas.length > 0
+                          ? skillAreas.map((areaDoc) => ({
+                              _id: areaDoc._id,
+                              area: areaDoc.name,
+                              orderIndex: typeof areaDoc.orderIndex === "number" ? areaDoc.orderIndex : 0,
+                              items: [],
+                            }))
+                          : areaOptions.map((areaName, idx) => ({
+                              area: areaName,
+                              orderIndex: idx,
+                              items: [],
+                            }));
+
+                      for (const sk of skills) {
+                        const areaName = (sk.area || "Tools & Design").trim();
+                        const existing = groups.find(
+                          (g) =>
+                            (g._id && sk.areaId && String(g._id) === String(sk.areaId)) ||
+                            g.area.toLowerCase() === areaName.toLowerCase()
+                        );
+                        if (existing) {
+                          existing.items.push(sk);
+                        } else {
+                          groups.push({ area: areaName, orderIndex: groups.length, items: [sk] });
+                        }
+                      }
+
+                      return groups.map((group) => (
+                        <div
+                          key={group._id || group.area}
+                          className="bg-white border border-[#e4e7ec] rounded-2xl p-5 shadow-2xs space-y-4"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#f2f4f7]">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <h3 className="text-base font-bold text-[#101828] truncate">{group.area}</h3>
+                              <span className="text-xs font-mono px-2 py-0.5 rounded-full bg-[#f2f4f7] text-[#475467] tabular-nums shrink-0">
+                                {String(group.items.length).padStart(2, "0")}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  openCreateModal("skills");
+                                  setEditingItem({
+                                    logo: "",
+                                    name: "",
+                                    area: group.area,
+                                    areaId: group._id,
+                                  });
+                                }}
+                                className="px-2.5 py-1 text-xs font-semibold text-[#356df3] bg-blue-50/70 hover:bg-blue-50 border border-blue-100 rounded-lg flex items-center gap-1 transition-colors cursor-pointer"
+                              >
+                                <Plus className="h-3.5 w-3.5" />
+                                <span>Add Skill</span>
+                              </button>
+                              {group._id && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setEditingSection({
+                                      _id: group._id!,
+                                      name: group.area,
+                                      orderIndex: String(group.orderIndex),
+                                    })
+                                  }
+                                  className="p-1.5 text-[#475467] hover:text-[#356df3] hover:bg-blue-50 border border-[#e4e7ec] rounded-lg transition-colors cursor-pointer"
+                                  title={`Edit ${group.area} section`}
+                                  aria-label={`Edit ${group.area} section`}
+                                >
+                                  <Edit2 className="h-3.5 w-3.5" />
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteArea(group.area)}
+                                className="p-1.5 text-red-500 hover:text-red-700 hover:bg-red-50 border border-red-200 rounded-lg transition-colors cursor-pointer"
+                                title={`Delete ${group.area} section`}
+                                aria-label={`Delete ${group.area} section`}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </div>
+
+                          {group.items.length === 0 ? (
+                            <div className="py-6 text-center rounded-xl border border-dashed border-[#d0d5dd] bg-[#f8f9fb] text-xs text-[#667085]">
+                              No skills in &ldquo;{group.area}&rdquo; yet. Click &ldquo;Add Skill&rdquo; to add one.
+                            </div>
+                          ) : (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {group.items.map((sk, idx) => (
+                              <div
+                                key={sk._id || idx}
+                                className="bg-[#f8f9fb] border border-[#e4e7ec] rounded-xl p-4 flex flex-col justify-between gap-4 hover:border-[#d0d5dd] transition-colors"
+                              >
+                                <div className="flex items-center gap-3 min-w-0">
+                                  <div className="h-10 w-10 rounded-xl bg-white border border-[#e4e7ec] flex items-center justify-center shrink-0">
+                                    <SkillIcon logoKey={sk.logo || sk.name} name={sk.name} />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <h4 className="text-sm font-bold text-[#101828] truncate">
+                                      {sk.name}
+                                    </h4>
+                                    <p className="text-[11px] font-mono text-[#667085] truncate">
+                                      Logo:{" "}
+                                      {sk.logo?.startsWith("data:image/")
+                                        ? "Custom uploaded image"
+                                        : sk.logo}
+                                    </p>
+                                  </div>
+                                </div>
+
+                                <div className="flex items-center gap-2 pt-3 border-t border-[#e4e7ec]">
+                                  <button
+                                    onClick={() => openEditModal("skills", sk)}
+                                    className="flex-1 px-2.5 py-1.5 text-xs text-[#344054] bg-white border border-[#d0d5dd] rounded-lg hover:bg-[#f2f4f7] flex items-center justify-center gap-1 cursor-pointer"
+                                  >
+                                    <Edit2 className="h-3.5 w-3.5" />
+                                    <span>Edit</span>
+                                  </button>
+                                  <button
+                                    onClick={() => handleDelete("skills", sk._id)}
+                                    className="flex-1 px-2.5 py-1.5 text-xs text-red-600 bg-white border border-red-200 rounded-lg hover:bg-red-50 flex items-center justify-center gap-1 cursor-pointer"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                    <span>Delete</span>
+                                  </button>
+                                  <button
+                                    onClick={() => setPreviewSkill(sk)}
+                                    className="p-1.5 text-xs text-[#356df3] bg-white border border-blue-200 rounded-lg hover:bg-blue-50 flex items-center justify-center shrink-0 cursor-pointer"
+                                    title="Preview skill"
+                                    aria-label="Preview skill"
+                                  >
+                                    <Eye className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                          )}
                         </div>
-                      </div>
-                    ))}
+                      ));
+                    })()}
                   </div>
                 )}
               </>
@@ -2172,6 +2711,177 @@ export default function AdminPage() {
 
                   <div>
                     <label className="block text-xs font-bold font-mono text-[#344054] mb-1">
+                      Area
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setAreaDropdownOpen((prev) => !prev)}
+                      className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg bg-white text-left flex items-center justify-between gap-2 focus:outline-none focus:ring-2 focus:ring-[#356df3]/20 focus:border-[#356df3]"
+                    >
+                      <span className={editingItem.area ? "text-[#101828]" : "text-[#98a2b3]"}>
+                        {editingItem.area || "Select or create area..."}
+                      </span>
+                      <ChevronDown className="h-4 w-4 text-[#667085] shrink-0" />
+                    </button>
+
+                    {areaDropdownOpen && (
+                      <div className="mt-1.5 w-full bg-white border border-[#d0d5dd] rounded-xl shadow-lg p-2 z-20 relative">
+                        <div className="flex items-center gap-2 px-2.5 py-1.5 border border-[#e4e7ec] rounded-lg bg-[#f8f9fb] mb-2">
+                          <Search className="h-3.5 w-3.5 text-[#667085] shrink-0" />
+                          <input
+                            type="text"
+                            value={areaSearch}
+                            onChange={(e) => setAreaSearch(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                const trimmed = areaSearch.trim();
+                                if (!trimmed) return;
+                                const exactMatch = areaOptions.find(
+                                  (opt) => opt.toLowerCase() === trimmed.toLowerCase()
+                                );
+                                if (exactMatch) {
+                                  const matchedDoc = skillAreas.find(
+                                    (a) => a.name.toLowerCase() === exactMatch.toLowerCase()
+                                  );
+                                  setEditingItem({
+                                    ...editingItem,
+                                    area: exactMatch,
+                                    areaId: matchedDoc?._id,
+                                  });
+                                } else {
+                                  setEditingItem({
+                                    ...editingItem,
+                                    area: trimmed,
+                                    areaId: undefined,
+                                  });
+                                }
+                                setAreaSearch("");
+                                setAreaDropdownOpen(false);
+                              }
+                            }}
+                            placeholder="Search or type new area (e.g. AI)..."
+                            className="w-full bg-transparent text-xs text-[#101828] focus:outline-none"
+                          />
+                        </div>
+
+                        <div className="max-h-40 overflow-y-auto space-y-0.5">
+                          {areaOptions
+                            .filter((opt) =>
+                              opt.toLowerCase().includes(areaSearch.trim().toLowerCase())
+                            )
+                            .map((opt) => (
+                              <div
+                                key={opt}
+                                className={`w-full px-2 py-1 rounded-lg text-xs font-medium transition-colors flex items-center justify-between gap-2 ${editingItem.area === opt
+                                    ? "bg-blue-50 text-[#356df3] font-semibold"
+                                    : "text-[#344054] hover:bg-[#f8f9fb]"
+                                  }`}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const matchedDoc = skillAreas.find(
+                                      (a) => a.name.toLowerCase() === opt.toLowerCase()
+                                    );
+                                    setEditingItem({
+                                      ...editingItem,
+                                      area: opt,
+                                      areaId: matchedDoc?._id,
+                                    });
+                                    setAreaSearch("");
+                                    setAreaDropdownOpen(false);
+                                  }}
+                                  className="flex-1 text-left px-1 py-0.5 flex items-center justify-between gap-2 cursor-pointer"
+                                >
+                                  <span>{opt}</span>
+                                  {editingItem.area === opt && (
+                                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                                  )}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleDeleteArea(opt);
+                                  }}
+                                  className="p-1 text-red-500 hover:text-red-700 hover:bg-red-50 rounded-md transition-colors shrink-0 cursor-pointer"
+                                  title={`Delete "${opt}" section`}
+                                  aria-label={`Delete ${opt} section`}
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            ))}
+
+                          {areaSearch.trim() &&
+                            !areaOptions.some(
+                              (opt) => opt.toLowerCase() === areaSearch.trim().toLowerCase()
+                            ) && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const newArea = areaSearch.trim();
+                                  setEditingItem({ ...editingItem, area: newArea, areaId: undefined });
+                                  setAreaSearch("");
+                                  setAreaDropdownOpen(false);
+                                }}
+                                className="w-full text-left px-3 py-1.5 rounded-lg text-xs font-semibold text-[#356df3] bg-blue-50/60 hover:bg-blue-50 flex items-center gap-1.5 transition-colors cursor-pointer"
+                              >
+                                <Plus className="h-3.5 w-3.5" />
+                                <span>Create &amp; select &quot;{areaSearch.trim()}&quot;</span>
+                              </button>
+                            )}
+                        </div>
+                      </div>
+                    )}
+                    {editingItem.area &&
+                      !skillAreas.some(
+                        (a) => a.name.trim().toLowerCase() === editingItem.area.trim().toLowerCase()
+                      ) && (
+                        <p className="text-[11px] font-medium text-[#356df3] mt-1">
+                          New category &quot;{editingItem.area.trim()}&quot; will be created in the database when you save.
+                        </p>
+                      )}
+                  </div>
+
+                  {editingItem._id && areaOptions.length > 1 && (
+                    <div className="p-3 rounded-xl bg-[#f8f9fb] border border-[#e4e7ec] space-y-2">
+                      <label className="block text-[11px] font-bold font-mono text-[#344054]">
+                        Also Add to Another Category (keeps this skill here too)
+                      </label>
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <select
+                          value={copyTargetArea}
+                          onChange={(e) => setCopyTargetArea(e.target.value)}
+                          className="flex-1 px-3 py-1.5 text-xs bg-white border border-[#d0d5dd] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#356df3]/20 focus:border-[#356df3]"
+                        >
+                          <option value="">Choose target category...</option>
+                          {areaOptions
+                            .filter(
+                              (opt) =>
+                                opt.toLowerCase() !== (editingItem.area || "").trim().toLowerCase()
+                            )
+                            .map((opt) => (
+                              <option key={opt} value={opt}>
+                                {opt}
+                              </option>
+                            ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={handleCopySkillToArea}
+                          disabled={!copyTargetArea || isCopyingSkill}
+                          className="px-3 py-1.5 text-xs font-semibold bg-white text-[#356df3] border border-[#356df3]/40 hover:bg-blue-50 rounded-lg disabled:opacity-50 cursor-pointer shrink-0"
+                        >
+                          {isCopyingSkill ? "Adding..." : "Copy to Category"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="block text-xs font-bold font-mono text-[#344054] mb-1">
                       Name
                     </label>
                     <input
@@ -2213,10 +2923,11 @@ export default function AdminPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 text-sm font-semibold bg-[#356df3] text-white rounded-lg hover:bg-[#2754c5] flex items-center gap-1.5"
+                  disabled={isSavingModal}
+                  className="px-5 py-2 text-sm font-semibold bg-[#356df3] text-white rounded-lg hover:bg-[#2754c5] flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                 >
                   <Save className="h-4 w-4" />
-                  Save Changes
+                  {isSavingModal ? "Saving..." : "Save Changes"}
                 </button>
               </div>
             </form>
@@ -2435,15 +3146,182 @@ export default function AdminPage() {
             </div>
 
             <div className="p-8 bg-[#f8f9fb] flex items-center justify-center">
-              <div className="w-44 p-5 bg-white border border-[#e4e7ec] rounded-2xl shadow-xs flex flex-col items-center justify-center text-center gap-2">
-                <div className="h-14 w-14 rounded-2xl bg-[#f8f9fb] border border-[#e4e7ec] flex items-center justify-center shrink-0 mb-1">
-                  <SkillIcon logoKey={previewSkill.logo || previewSkill.name} name={previewSkill.name} />
+              <div className="w-56 p-4 bg-white border border-[#e4e7ec] rounded-2xl shadow-xs flex flex-col gap-3">
+                {previewSkill.area && (
+                  <span className="self-start text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-blue-50 text-[#356df3]">
+                    {previewSkill.area}
+                  </span>
+                )}
+                <div className="flex items-center gap-3">
+                  <div className="h-11 w-11 rounded-xl bg-[#f8f9fb] border border-[#e4e7ec] flex items-center justify-center shrink-0">
+                    <SkillIcon logoKey={previewSkill.logo || previewSkill.name} name={previewSkill.name} />
+                  </div>
+                  <h3 className="text-sm font-bold text-[#101828] tracking-tight truncate">
+                    {previewSkill.name}
+                  </h3>
                 </div>
-                <h3 className="text-base font-bold text-[#101828] tracking-tight">
-                  {previewSkill.name}
-                </h3>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add New Skill Section Modal */}
+      {isAddSectionModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setIsAddSectionModalOpen(false)}
+        >
+          <div
+            className="bg-white border border-[#e4e7ec] rounded-2xl shadow-xl w-full max-w-md overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#e4e7ec]">
+              <span className="text-xs font-bold font-mono text-[#356df3]">
+                Add New Skill Section
+              </span>
+              <button
+                type="button"
+                onClick={() => setIsAddSectionModalOpen(false)}
+                className="p-1 text-[#667085] hover:text-[#101828] rounded-md cursor-pointer"
+                aria-label="Close add section modal"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateSection} className="p-5 space-y-4">
+              <div>
+                <label className="block text-xs font-bold font-mono text-[#344054] mb-1">
+                  Section Name
+                </label>
+                <input
+                  type="text"
+                  value={newSectionName}
+                  onChange={(e) => setNewSectionName(e.target.value)}
+                  placeholder="e.g. AI & Machine Learning, Cloud & DevOps"
+                  required
+                  autoFocus
+                  className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#356df3]/20 focus:border-[#356df3]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold font-mono text-[#344054] mb-1">
+                  Display Order (Optional)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step={1}
+                  value={newSectionOrder}
+                  onChange={(e) => setNewSectionOrder(e.target.value)}
+                  placeholder="Leave empty to place at the end"
+                  className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#356df3]/20 focus:border-[#356df3]"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#e4e7ec]">
+                <button
+                  type="button"
+                  onClick={() => setIsAddSectionModalOpen(false)}
+                  className="px-4 py-2 text-xs font-medium text-[#344054] border border-[#d0d5dd] rounded-lg hover:bg-[#f8f9fb] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSavingSection}
+                  className="px-4 py-2 text-xs font-semibold bg-[#356df3] text-white rounded-lg hover:bg-[#2754c5] flex items-center gap-1.5 disabled:opacity-50 cursor-pointer active:scale-[0.98]"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>{isSavingSection ? "Creating..." : "Create Section"}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Skill Section Modal */}
+      {editingSection && (
+        <div
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setEditingSection(null)}
+        >
+          <div
+            className="bg-white border border-[#e4e7ec] rounded-2xl shadow-xl w-full max-w-md overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#e4e7ec]">
+              <span className="text-xs font-bold font-mono text-[#356df3]">
+                Edit Skill Section
+              </span>
+              <button
+                type="button"
+                onClick={() => setEditingSection(null)}
+                className="p-1 text-[#667085] hover:text-[#101828] rounded-md cursor-pointer"
+                aria-label="Close edit section modal"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdateSection} className="p-5 space-y-4">
+              <div>
+                <label className="block text-xs font-bold font-mono text-[#344054] mb-1">
+                  Section Name
+                </label>
+                <input
+                  type="text"
+                  value={editingSection.name}
+                  onChange={(e) =>
+                    setEditingSection({ ...editingSection, name: e.target.value })
+                  }
+                  placeholder="e.g. Artificial Intelligence"
+                  required
+                  autoFocus
+                  className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#356df3]/20 focus:border-[#356df3]"
+                />
+                <p className="text-[11px] text-[#667085] mt-1">
+                  Renaming this section automatically keeps all its skills attached.
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold font-mono text-[#344054] mb-1">
+                  Display Order
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step={1}
+                  value={editingSection.orderIndex}
+                  onChange={(e) =>
+                    setEditingSection({ ...editingSection, orderIndex: e.target.value })
+                  }
+                  className="w-full px-3 py-2 text-sm border border-[#d0d5dd] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#356df3]/20 focus:border-[#356df3]"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#e4e7ec]">
+                <button
+                  type="button"
+                  onClick={() => setEditingSection(null)}
+                  className="px-4 py-2 text-xs font-medium text-[#344054] border border-[#d0d5dd] rounded-lg hover:bg-[#f8f9fb] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSavingEditSection}
+                  className="px-4 py-2 text-xs font-semibold bg-[#356df3] text-white rounded-lg hover:bg-[#2754c5] flex items-center gap-1.5 disabled:opacity-50 cursor-pointer active:scale-[0.98]"
+                >
+                  <Save className="h-3.5 w-3.5" />
+                  <span>{isSavingEditSection ? "Saving..." : "Save Section"}</span>
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
