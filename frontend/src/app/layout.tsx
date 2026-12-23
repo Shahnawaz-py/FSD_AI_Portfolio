@@ -19,6 +19,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://shahnawazshaikh-sde.runs-on.dev"),
   title: "Shahnawaz | Software Engineer Full-Stack &  AI",
   description:
     "Personal engineering portfolio of Shahnawaz. Building digital products, scalable full-stack web applications, and data-driven systems with Next.js, Node.js, and MongoDB.",
@@ -35,11 +36,19 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: "Shahnawaz" }],
   openGraph: {
-    title: "Shahnawaz | Software Engineer & Full-Stack Developer",
+    title: "Shahnawaz Shaikh | Software Engineer, Full-Stack & AI",
     description:
-      "Building digital products and solving real-world problems with modern web technologies and engineering precision.",
+      "Building digital products, scalable web applications, and practical AI systems.",
+    url: "https://shahnawazshaikh-sde.runs-on.dev",
+    siteName: "Shahnawaz Shaikh",
     type: "website",
     locale: "en_US",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Shahnawaz Shaikh | Software Engineer, Full-Stack & AI",
+    description:
+      "Building digital products, scalable web applications, and practical AI systems.",
   },
 };
 
